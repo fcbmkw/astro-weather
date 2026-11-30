@@ -2937,7 +2937,8 @@ def _ai_panel_row(c):
             "stars_val": _sv, "nk": _nk,
             "tier": c.get("sky_tier"), "stars": c.get("stars") or "",
             "detail": c.get("detail") or "", "moon": c.get("moon_illumination_pct"),
-            "wk": bool(c.get("is_weekend")), "bortle": bortle}
+            "wk": bool(c.get("is_weekend")), "bortle": bortle,
+            "day_off": int(c.get("days_from_today") or 0)}
 
 def _ai_mentioned_cands(answer_text, all_cands, max_n=5):
     """Các địa điểm AI THỰC SỰ nêu tên trong câu trả lời, lấy từ kết quả của MỌI lần gọi tool trong lượt này
@@ -5698,7 +5699,9 @@ if _ai_rows:
             f'<div style="padding:5px 0;{_bdr}">'
             f'<div style="display:flex;align-items:center;gap:8px;">'
             f'<span style="font-size:15px;flex-shrink:0;">{_AI_RANK[_i] if _i < 3 else "▪"}</span>'
-            f'<span style="color:#a5f3fc;font-weight:700;font-size:13px;flex:1;overflow:hidden;'
+            f'<span class="ai-pick" data-idx="{_i}" title="Click to select this location" '
+            f'style="cursor:pointer;pointer-events:auto;text-decoration:underline dotted rgba(165,243,252,.45);'
+            f'text-underline-offset:3px;color:#a5f3fc;font-weight:700;font-size:13px;flex:1;overflow:hidden;'
             f'text-overflow:ellipsis;white-space:nowrap;">{_aih.escape(_r.get("name", ""))}'
             f'<span style="color:#64748b;font-weight:500;font-size:10px;"> {_aih.escape(_r.get("pref", ""))}</span></span>'
             f'<span style="color:{"#fcd34d" if _r.get("wk") else "#94a3b8"};font-size:11px;flex-shrink:0;">{_aih.escape(_r.get("date", ""))}</span>'
@@ -5939,11 +5942,35 @@ def _mkw_close_ai():
     st.session_state._ai_rings = []
     st.session_state._ai_panel = []
 
-st.markdown('<style>div[class*="st-key-mkw_close_"]{display:none !important;}</style>', unsafe_allow_html=True)
+def _ai_pick_select(i):
+    """Click tên địa điểm trong bảng AI picks → chọn địa điểm đó (sao nhấp nháy + bảng + map bay về giữa). Chạy trong callback → 1 lượt."""
+    try:
+        _ring = st.session_state._ai_rings[i]
+        _row = st.session_state._ai_panel[i]
+    except Exception:
+        return
+    _la, _lo = float(_ring[1]), float(_ring[2])
+    _nm = next((n for n, c in LOCATION_DATABASE.items() if abs(c[0] - _la) < 0.001 and abs(c[1] - _lo) < 0.001), None) or _ring[0]
+    _d = max(0, min(6, int(_row.get("day_off") or 0)))
+    st.session_state.lat             = _la
+    st.session_state.lon             = _lo
+    st.session_state.map_center      = [_la, _lo]
+    st.session_state.location_name   = _nm
+    st.session_state.is_custom_point = False
+    st.session_state.day_offset      = _d
+    st.session_state.sel_date        = date_options[_d]
+    st.session_state._need_fly       = True          # map bay về giữa (giữ nguyên zoom hiện tại)
+    st.session_state._last_tip       = None
+    st.session_state._tip_click_id   = int(time.time() * 1000)
+    st.session_state._skip_prefetch  = True
+
+st.markdown('<style>div[class*="st-key-mkw_close_"], div[class*="st-key-ai_pick_"]{display:none !important;}</style>', unsafe_allow_html=True)
 if st.session_state._scan_result is not None:
     st.button("x", key="mkw_close_scan", on_click=_mkw_close_scan)
 if st.session_state.get("_ai_panel"):
     st.button("x", key="mkw_close_ai", on_click=_mkw_close_ai)
+    for _pi in range(len(st.session_state.get("_ai_panel") or [])):
+        st.button("x", key=f"ai_pick_{_pi}", on_click=_ai_pick_select, args=(_pi,))
 if st.session_state.get("astro_ai_answer"):
     st.button("x", key="mkw_close_chat", on_click=_astro_ai_close)
 import streamlit.components.v1 as _mkw_comp
@@ -5969,6 +5996,15 @@ _mkw_comp.html("""<script>
     if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
   };
   P.__mkwXh = h; D.addEventListener('click', h, true);
+  // Click tên địa điểm trong bảng AI picks → bấm nút Streamlit ẩn tương ứng
+  if (P.__aiPickH) D.removeEventListener('click', P.__aiPickH, true);
+  var hp = function(e){
+    var t = e.target && e.target.closest ? e.target.closest('.ai-pick') : null;
+    if (!t) return;
+    var b = D.querySelector('.st-key-ai_pick_' + t.getAttribute('data-idx') + ' button');
+    if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
+  };
+  P.__aiPickH = hp; D.addEventListener('click', hp, true);
 }catch(err){ console.log('[mkw] bridge error', err); }})();
 (function(){try{
   var P = window.parent, D = P.document;
