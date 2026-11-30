@@ -2901,6 +2901,20 @@ def tool_check_location_tonight(location_name: str) -> dict:
 
 _EN_WD_AI = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
+def _ai_cand_day_off(c):
+    """Số ngày (0-6) từ đêm đầu tiên tới đêm của candidate. Tính từ chính ngày hiển thị (c["date"]) cho khớp với bảng AI picks;
+    thiếu ngày thì dùng days_from_today."""
+    try:
+        if c.get("date"):
+            _dd = datetime.strptime(str(c["date"])[:10], "%Y-%m-%d").date()
+            return max(0, min(6, (_dd - _night_base_jst.date()).days))
+    except Exception:
+        pass
+    try:
+        return max(0, min(6, int(c.get("days_from_today") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
 def _ai_panel_row(c):
     """Một dòng của bảng tóm tắt AI trên bản đồ (từ dict candidate/tool): tên, ngày, sao, mây, trăng, Bortle."""
     short, _, pref = _disp_name(c.get("matched_name") or c.get("location_name") or "").partition(",")
@@ -2938,7 +2952,7 @@ def _ai_panel_row(c):
             "tier": c.get("sky_tier"), "stars": c.get("stars") or "",
             "detail": c.get("detail") or "", "moon": c.get("moon_illumination_pct"),
             "wk": bool(c.get("is_weekend")), "bortle": bortle,
-            "day_off": int(c.get("days_from_today") or 0)}
+            "day_off": _ai_cand_day_off(c)}
 
 def _ai_mentioned_cands(answer_text, all_cands, max_n=5):
     """Các địa điểm AI THỰC SỰ nêu tên trong câu trả lời, lấy từ kết quả của MỌI lần gọi tool trong lượt này
@@ -3179,7 +3193,7 @@ def ask_astro_ai(user_question: str):
                 loc = candidates[0] if candidates else None  # fallback nếu thiếu tag
 
         if loc and "lat" in loc:
-            day_off = loc.get("days_from_today", 0) or 0
+            day_off = _ai_cand_day_off(loc)
             fly_to = {
                 "lat": loc["lat"], "lon": loc["lon"],
                 "name": loc.get("matched_name") or loc.get("location_name"),
@@ -3189,7 +3203,7 @@ def ask_astro_ai(user_question: str):
     if _named:      # ghim map/lịch theo địa điểm đầu tiên AI nêu
         _l = _named[0]
         fly_to = {"lat": _l["lat"], "lon": _l["lon"], "name": _l.get("matched_name") or _l.get("location_name"),
-                  "day_off": max(0, min(6, int(_l.get("days_from_today", 0) or 0)))}
+                  "day_off": _ai_cand_day_off(_l)}
 
     return answer_text, fly_to
 # ------------------------------------------------------------------------------ (hết KHỐI B)
