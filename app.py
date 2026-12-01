@@ -422,14 +422,6 @@ if UI_AURORA:
         #060a14 !important;
     background-attachment: fixed !important;
 }
-.stApp::before, .stApp::after {
-    content: ""; position: fixed; top: 0; left: 0; width: 2px; height: 2px;
-    background: transparent; pointer-events: none; z-index: 0;
-}
-.stApp::before { box-shadow: __S1__; animation: twinkle-a 5s ease-in-out infinite; }
-.stApp::after  { width: 3px; height: 3px; box-shadow: __S2__; animation: twinkle-b 7s ease-in-out infinite; }
-@keyframes twinkle-a { 0%,100% { opacity: .85; } 50% { opacity: .25; } }
-@keyframes twinkle-b { 0%,100% { opacity: .25; } 50% { opacity: .9; } }
 .metric-card {
     background: linear-gradient(145deg, rgba(30,41,59,.55), rgba(15,23,42,.42)) !important;
     -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
@@ -455,7 +447,7 @@ div[class*="st-key-astro_ai_answer_box"] {
     border: 1px solid rgba(255,255,255,.09) !important; border-radius: 12px !important;
 }
 </style>
-""".replace("__S1__", "663px 308px rgba(226,232,240,0.75),808px 98px rgba(226,232,240,0.75),148px 1097px rgba(226,232,240,0.75),192px 748px rgba(226,232,240,0.75),1193px 118px rgba(226,232,240,0.75),1863px 1039px rgba(226,232,240,0.75),439px 76px rgba(226,232,240,0.75),176px 888px rgba(226,232,240,0.75),856px 143px rgba(226,232,240,0.75),492px 185px rgba(226,232,240,0.75),1128px 869px rgba(226,232,240,0.75),121px 253px rgba(226,232,240,0.75),457px 126px rgba(226,232,240,0.75),1181px 812px rgba(226,232,240,0.75),101px 452px rgba(226,232,240,0.75),95px 272px rgba(226,232,240,0.75),593px 858px rgba(226,232,240,0.75),295px 241px rgba(226,232,240,0.75),1169px 631px rgba(226,232,240,0.75),1147px 370px rgba(226,232,240,0.75),211px 384px rgba(226,232,240,0.75),762px 199px rgba(226,232,240,0.75),1121px 128px rgba(226,232,240,0.75),1155px 122px rgba(226,232,240,0.75),1267px 421px rgba(226,232,240,0.75),1016px 1088px rgba(226,232,240,0.75),875px 643px rgba(226,232,240,0.75),953px 928px rgba(226,232,240,0.75),740px 613px rgba(226,232,240,0.75),508px 368px rgba(226,232,240,0.75),1431px 499px rgba(226,232,240,0.75),167px 614px rgba(226,232,240,0.75),1075px 1013px rgba(226,232,240,0.75),1792px 703px rgba(226,232,240,0.75),1493px 919px rgba(226,232,240,0.75),589px 149px rgba(226,232,240,0.75),241px 1048px rgba(226,232,240,0.75),856px 337px rgba(226,232,240,0.75),1550px 700px rgba(226,232,240,0.75),311px 1001px rgba(226,232,240,0.75),863px 80px rgba(226,232,240,0.75),1368px 158px rgba(226,232,240,0.75),1565px 642px rgba(226,232,240,0.75),696px 717px rgba(226,232,240,0.75),1217px 1017px rgba(226,232,240,0.75),1187px 934px rgba(226,232,240,0.75),140px 191px rgba(226,232,240,0.75),552px 970px rgba(226,232,240,0.75),1427px 133px rgba(226,232,240,0.75),124px 634px rgba(226,232,240,0.75),1325px 912px rgba(226,232,240,0.75),582px 790px rgba(226,232,240,0.75),1816px 710px rgba(226,232,240,0.75),46px 945px rgba(226,232,240,0.75),727px 344px rgba(226,232,240,0.75),1251px 239px rgba(226,232,240,0.75),1011px 120px rgba(226,232,240,0.75),446px 588px rgba(226,232,240,0.75),264px 507px rgba(226,232,240,0.75),814px 800px rgba(226,232,240,0.75),1877px 1016px rgba(226,232,240,0.75),165px 340px rgba(226,232,240,0.75),919px 822px rgba(226,232,240,0.75),1125px 569px rgba(226,232,240,0.75),1809px 280px rgba(226,232,240,0.75),1677px 881px rgba(226,232,240,0.75),1769px 570px rgba(226,232,240,0.75),1446px 850px rgba(226,232,240,0.75),734px 779px rgba(226,232,240,0.75),472px 309px rgba(226,232,240,0.75)").replace("__S2__", "169px 360px rgba(226,232,240,0.95),309px 475px rgba(226,232,240,0.95),1348px 477px rgba(226,232,240,0.95),24px 993px rgba(226,232,240,0.95),1702px 373px rgba(226,232,240,0.95),538px 577px rgba(226,232,240,0.95),8px 298px rgba(226,232,240,0.95),858px 1094px rgba(226,232,240,0.95),756px 652px rgba(226,232,240,0.95),257px 1055px rgba(226,232,240,0.95),1264px 110px rgba(226,232,240,0.95),935px 803px rgba(226,232,240,0.95),815px 817px rgba(226,232,240,0.95),807px 212px rgba(226,232,240,0.95),986px 820px rgba(226,232,240,0.95),127px 390px rgba(226,232,240,0.95),137px 427px rgba(226,232,240,0.95),902px 332px rgba(226,232,240,0.95),225px 696px rgba(226,232,240,0.95),1230px 107px rgba(226,232,240,0.95),209px 0px rgba(226,232,240,0.95),1160px 309px rgba(226,232,240,0.95)"), unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
 # ── SESSION STATE ────────────────────────────────────────────────────────────
 for k, v in [("lat", 35.6895), ("lon", 139.6917),
@@ -5156,7 +5148,7 @@ def _get_star_colors(loc_name):
 # Lý do: streamlit-folium dùng hash của JS làm key component → JS đổi (vì đổi sao được chọn) là map bị
 # tạo lại từ đầu (reload + nhảy về giữa). Nay việc tô sáng sao được chọn / nhãn / ghim 📍 / tooltip tự hiện
 # do JS trong map làm (nhận lệnh qua cầu nối parent.__astroSel, xem _mkw_comp.html phía dưới) → map KHÔNG reload.
-_TIP_SECONDS = 6
+_TIP_SECONDS = 3.5
 m.get_root().html.add_child(folium.Element("""<style>
 @keyframes star-pulse-sel {0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.35);opacity:0.55;}}
 .selected-star-marker { z-index: 999999 !important; }
@@ -5273,7 +5265,7 @@ _ASTRO_SEL_JS = """
             if (_tipMk && _tipMk !== mk) { try { _tipMk.closeTooltip(); } catch (e) {} }
             setTimeout(function(){ try { mk.openTooltip(); } catch (e) {} }, 150);
             _tipMk = mk;
-            _tipT = setTimeout(function(){ try { mk.closeTooltip(); } catch (e) {} }, (sel.sec || 6) * 1000);
+            _tipT = setTimeout(function(){ try { mk.closeTooltip(); } catch (e) {} }, (sel.sec || 3.5) * 1000);
           }
         }
       }
@@ -5478,7 +5470,11 @@ def _handle_map_click(map_data):
     # ── Priority 1: star marker click (via tooltip) ───────────────────────────
     # last_clicked luôn NULL với DivIcon, chỉ dùng tooltip để detect click ngôi sao.
     # Tooltip HTML chỉ chứa _strip_loc_num(bname) → match theo tên stripped.
-    if clicked_tip:
+    # last_object_clicked_tooltip của st_folium là giá trị "dính" (vẫn còn sau khi đã click sao). Chỉ coi là click sao
+    # khi tooltip KHÁC tooltip đã xử lý lần trước (_seen_tip); nếu không thì để click tự do bên dưới được xử lý.
+    _tip_s = str(clicked_tip) if clicked_tip else ""
+    if _tip_s and _tip_s != st.session_state.get("_seen_tip"):
+        st.session_state._seen_tip = _tip_s
         matched = None
         tip_str = str(clicked_tip)
         for bname, bcoords in LOCATION_DATABASE.items():
@@ -5509,7 +5505,7 @@ def _handle_map_click(map_data):
             st.session_state._last_tip = None
 
     # ── Priority 2: free-click on empty map ──────────────────────────────────
-    elif lc and lc != st.session_state._last_lc:
+    if lc and lc != st.session_state._last_lc:
         st.session_state._last_lc = lc
         c_lat = round(lc["lat"], 4)
         c_lon = ((round(lc["lng"], 4) + 180) % 360) - 180
@@ -5643,7 +5639,9 @@ if _ai_question and _ai_question.strip():
             pass
 
         with _answer_slot:
-            st.caption("⏳ AI is checking the weather & locations...")
+            st.markdown('<style>@keyframes ai-wait-blink{0%,100%{opacity:1}50%{opacity:.25}}</style>'
+                '<div style="color:#facc15;font-weight:600;font-size:14px;animation:ai-wait-blink 2.4s ease-in-out infinite;">⏳ AI is checking the weather & locations...</div>',
+                unsafe_allow_html=True)
 
         answer, fly_to = ask_astro_ai(user_query)
         st.session_state.astro_ai_answer = answer
@@ -5726,8 +5724,8 @@ if _ai_rows:
     st.markdown(f"""
 <div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <div style="
-  position:absolute;top:584px;left:2px;transform:translateY(-100%);
-  width:340px;max-width:calc(100% - 12px);
+  position:absolute;top:584px;left:2px;transform:translateY(-100%) scale(0.6667);transform-origin:left bottom;
+  width:340px;max-width:calc((100% - 12px) * 1.5);
   background:rgba(4,22,32,0.95);border:1.5px solid rgba(103,232,249,0.80);
   border-radius:10px;padding:8px 12px;
   font-family:sans-serif;
@@ -7009,7 +7007,7 @@ def _csc_build_html(hourly, lat, lon, utc_off_s, target_dt, now_local):
     # Khung ngoài (viền + chú thích cuối) ĐỨNG YÊN; chỉ lưới #sc bên trong cuộn ngang.
     p = [f'<div style="box-sizing:border-box;background:#000;border:1px solid #334155;border-radius:10px;padding:8px 10px;">'
          f'<div id="sc" style="overflow-x:auto;cursor:grab;user-select:none;"><div style="width:max(233.34%,1773px);box-sizing:border-box;">'
-         f'<div style="display:grid;grid-template-columns:104px repeat({n},minmax(0,1fr));column-gap:1px;row-gap:1px;">']
+         f'<div style="display:grid;grid-template-columns:max-content repeat({n},minmax(0,1fr));column-gap:1px;row-gap:1px;">']
 
     # Header: ngày + giờ
     p.append(f'<div style="{lab}{stick}font-size:10px;color:#94a3b8;">Local Time</div>')
