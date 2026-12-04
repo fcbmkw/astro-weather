@@ -3741,6 +3741,19 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         + 'gap:5px;margin-bottom:3px;'
       );
       L.DomEvent.disableClickPropagation(col);
+      // Điện thoại (map hẹp): tab nhỏ hơn, 3 khung sát nhau và sát mép phải. Desktop giữ nguyên.
+      col.classList.add('astro-br');
+      if (!document.getElementById('astro-br-css')) {
+        var css = document.createElement('style'); css.id = 'astro-br-css';
+        css.textContent = '@media (max-width:600px){'
+          + '.leaflet-right .astro-br{margin-right:2px !important;margin-bottom:2px !important;gap:2px !important;}'
+          + '.astro-br > div{padding-top:2px !important;padding-bottom:2px !important;}'
+          + '.astro-br .astro-tabs{padding:2px 3px !important;gap:2px !important;}'
+          + '.astro-br .astro-tabs button{padding:1px 7px !important;font-size:11px !important;line-height:16px !important;}'
+          + '.astro-br select{font-size:11px !important;padding:0 2px !important;}'
+          + '}';
+        document.head.appendChild(css);
+      }
 
       // ── Row 1: 📍 Label + LPM ─────────────────────────────────────────────
       var infoRow = L.DomUtil.create('div', '', col);
@@ -3823,7 +3836,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       };
 
       // ── Row 2: Windy | Satellite | Himawari ─────────────────────────────────
-      var tileRow = L.DomUtil.create('div', '', col);
+      var tileRow = L.DomUtil.create('div', 'astro-tabs', col);
       tileRow.style.cssText = (
         'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.88);'
         + 'border:1px solid #334155;border-radius:8px;padding:5px 8px;'
@@ -6310,7 +6323,13 @@ if _verdict:
 .astro-maplabel-top{{ font-size:9px;opacity:0.55;font-weight:600;letter-spacing:0.04em;line-height:1.2; }}
 .astro-maplabel-main{{ display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3; }}
 .astro-maplabel-stars{{ font-size:11px;opacity:0.85;letter-spacing:1px; }}
-.astro-maplabel-sub{{ font-size:10px;opacity:0.65;font-weight:500; }}
+@media (max-width:640px){{
+  .astro-maplabel{{ padding:2px 10px 3px 9px;border-radius:14px; }}
+  .astro-maplabel-top{{ font-size:8px;line-height:1.1; }}
+  .astro-maplabel-main{{ gap:5px;font-size:11px;line-height:1.2; }}
+  .astro-maplabel-main > span:first-child{{ font-size:12px !important; }}
+  .astro-maplabel-stars{{ font-size:9px;letter-spacing:0; }}
+}}
 </style>
 <div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9999;">
 <div class="astro-maplabel">
@@ -6319,7 +6338,6 @@ if _verdict:
     <span style="animation:{_verdict["anim"]} {_warn_speed} ease-in-out infinite;display:inline-block;font-size:17px;">{_verdict["icon"]}</span>
     <span>{_verdict["tier"]}</span>
     <span class="astro-maplabel-stars">{_verdict["stars"]}</span>
-    <span class="astro-maplabel-sub">{_verdict["sub"]}</span>
   </div>
 </div>
 </div>"""
