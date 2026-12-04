@@ -497,9 +497,14 @@ def _disp_name(name: str) -> str:
     n = re.sub(r'\s+', ' ', n).strip(' ,')
     return n or re.sub(r'^\d+\.\s*', '', name or '').strip()
 
+def _map_label_name(name: str) -> str:
+    """Tên trên nhãn 📍 của map: chỉ chữ Latin. 'Enzan-so 燕山荘/イルカ岩, Nagano' -> 'Enzan-so, Nagano'."""
+    n = _disp_name(name)
+    return re.sub(r'[\s/・\-]+(?=,|$)', '', n) or n
+
 @st.cache_data(ttl=3600, show_spinner=False)   # cache 1 giờ — tên địa điểm không đổi
 def fetch_location_name(lat, lon):
-    url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=10&addressdetails=1"
+    url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=10&addressdetails=1&accept-language=en"
     try:
         res = requests.get(url, headers={"User-Agent": "AstroMapPro/7.0"}, timeout=3)
         if res.status_code == 200:
@@ -3733,16 +3738,16 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var col = L.DomUtil.create('div', '');
       col.style.cssText = (
         'display:flex;flex-direction:column;align-items:flex-end;'
-        + 'gap:6px;margin-bottom:44px;'
+        + 'gap:5px;margin-bottom:3px;'
       );
       L.DomEvent.disableClickPropagation(col);
 
       // ── Row 1: 📍 Label + LPM ─────────────────────────────────────────────
       var infoRow = L.DomUtil.create('div', '', col);
       infoRow.style.cssText = (
-        'display:flex;align-items:center;gap:6px;'
+        'order:3;display:flex;align-items:center;gap:6px;'
         + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
-        + 'border-radius:8px;padding:5px 8px;'
+        + 'border-radius:8px;padding:3px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
 
@@ -3753,7 +3758,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var loc = L.DomUtil.create('span', '', infoRow);
       loc.textContent = '{{ this.location_name }}';
       loc.style.cssText = 'color:#e2e8f0;font-size:12px;font-weight:600;'
-        + 'white-space:nowrap;display:inline-block;';
+        + 'white-space:nowrap;display:inline-block;max-width:calc(100vw - 130px);overflow:hidden;text-overflow:ellipsis;';
 
       var a = L.DomUtil.create('a', '', infoRow);
       var _gMapUrl = 'https://www.google.com/maps?q={{ this.lat }},{{ this.lon }}';
@@ -3769,7 +3774,13 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       a.onmouseout  = function(){ a.style.background = 'rgba(34,197,94,0.12)'; };
       // Cập nhật nhãn + link GoogleMap khi đổi địa điểm (không cần dựng lại map) — gọi từ bridge parent.__astroSel
       window.__astroLabel = function(name, lat, lon) {
-        loc.textContent = name || '';
+        var t = name || '', i = t.indexOf(',');
+        loc.textContent = '';
+        var head = document.createElement('span');
+        head.textContent = i >= 0 ? t.slice(0, i) : t;
+        head.style.color = '#facc15';
+        loc.appendChild(head);
+        if (i >= 0) loc.appendChild(document.createTextNode(t.slice(i)));
         a.href = 'https://www.google.com/maps?q=' + lat + ',' + lon;
       };
       try { var _s0 = window.parent.__astroSel; if (_s0) window.__astroLabel(_s0.name, _s0.lat, _s0.lon); } catch (e) {}
@@ -3814,7 +3825,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Row 2: Windy | Satellite | Himawari ─────────────────────────────────
       var tileRow = L.DomUtil.create('div', '', col);
       tileRow.style.cssText = (
-        'display:flex;gap:4px;background:rgba(15,23,42,0.88);'
+        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.88);'
         + 'border:1px solid #334155;border-radius:8px;padding:5px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -3881,7 +3892,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
 
       var himRow = L.DomUtil.create('div', '', col);
       himRow.style.cssText = (
-        'display:none;align-items:center;gap:6px;'
+        'order:1;display:none;align-items:center;gap:6px;'
         + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
         + 'border-radius:8px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -4007,7 +4018,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         himFrames.forEach(function(f, k) {
           if (f.layer) f.layer.setOpacity(k === i ? HIM_OPAC : 0);
         });
-        himLbl.textContent = 'JMA Himawari IR  ' + _himFmt(himFrames[i].v) + himNote;
+        himLbl.textContent = (window.innerWidth < 420 ? 'Himawari IR  ' : 'JMA Himawari IR  ') + _himFmt(himFrames[i].v) + himNote;
       }
       // Base layer = city lights (always on). If the primary Black Marble tiles all fail, fall back to CityLights 2012.
       function _himBaseLayer() {
@@ -4277,7 +4288,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
             ormLayer.addTo(map);
           }
         }
-        if (_wSel) _wSel.style.display = (mode === 'windy') ? 'inline-block' : 'none';
+        if (windyRow) windyRow.style.display = (mode === 'windy') ? 'flex' : 'none';
         _lsSet(LS_TILE, mode);
         Object.keys(btns).forEach(function(k){
           btns[k].style.background = (k === mode) ? '#3b82f6' : 'transparent';
@@ -4299,9 +4310,16 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       });
 
       // ── Windy: chọn layer ngay trên app (vì nền Windy không nhận chuột nữa) ──────
-      var _wSel = L.DomUtil.create('select', '', tileRow);
+      var windyRow = L.DomUtil.create('div', '', col);
+      windyRow.style.cssText = 'order:1;display:none;align-items:center;gap:6px;'
+        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
+        + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
+      var wLbl = L.DomUtil.create('span', '', windyRow);
+      wLbl.textContent = 'Windy layer';
+      wLbl.style.cssText = 'color:#e2e8f0;font-size:11px;font-weight:600;white-space:nowrap;';
+      var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
-      _wSel.style.cssText = 'display:none;margin-left:4px;border:1px solid #475569;border-radius:5px;'
+      _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
         + 'background:#0f172a;color:#e2e8f0;font-size:12px;padding:2px 4px;';
       [['rain','Rain'],['clouds','Clouds'],['wind','Wind'],['temp','Temp']].forEach(function(o) {
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; _wSel.appendChild(op);
@@ -6135,7 +6153,7 @@ _sel_key = next((f"{c[0]:.4f},{c[1]:.4f}" for c in LOCATION_DATABASE.values()
 import json as _json_sel
 _sel_payload = _json_sel.dumps({
     "lat": round(float(st.session_state.lat), 5), "lon": round(float(st.session_state.lon), 5),
-    "k": _sel_key, "name": _strip_loc_num(str(st.session_state.location_name)),
+    "k": _sel_key, "name": _map_label_name(str(st.session_state.location_name)),
     "tok": st.session_state.get("_tip_click_id", 0), "sec": _TIP_SECONDS,
     "rings": [[round(float(_r[1]), 5), round(float(_r[2]), 5)] for _r in (st.session_state.get("_ai_rings") or [])],
 }, ensure_ascii=False).replace("</", "<\\/")
