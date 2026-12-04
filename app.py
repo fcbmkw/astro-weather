@@ -3530,6 +3530,30 @@ st.markdown(
         border-color: #38bdf8 !important;
         box-shadow: 0 0 0 3px rgba(56,189,248,.18) !important;
     }
+    /* Ô chat luôn 1 dòng: chữ gợi ý dài (câu hỏi trước) bị cắt "…" thay vì xuống 2-3 dòng khi click */
+    div[data-testid="stChatInput"] textarea::placeholder {
+        white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    }
+    div[data-testid="stChatInput"] textarea:placeholder-shown {
+        white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    }
+    div[data-testid="stChatInput"] > div { max-height: 38px !important; flex-wrap: nowrap !important; }
+    div[data-testid="stChatInput"] div:has(> textarea),
+    div[data-testid="stChatInput"] [data-baseweb="textarea"],
+    div[data-testid="stChatInput"] [data-baseweb="base-input"] {
+        height: 26px !important; min-height: 0 !important; max-height: 26px !important;
+    }
+    /* Không cho Streamlit chuyển sang kiểu 2 tầng (ô nhập ở trên, nút ở dưới) → luôn 1 hàng */
+    div[data-testid="stChatInput"] > div > div {
+        flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important;
+        width: 100% !important; height: 28px !important; max-height: 28px !important;
+    }
+    div[data-testid="stChatInput"] > div > div > div:has(textarea) {
+        flex: 1 1 0 !important; width: auto !important; min-width: 0 !important;
+    }
+    div[data-testid="stChatInput"] > div > div > div:has(button) {
+        flex: 0 0 auto !important; width: auto !important; margin-left: auto !important;
+    }
     /* Ẩn khung kết quả trống khi chưa có câu trả lời */
     div[class*="st-key-astro_ai_answer_box"]:not(:has([data-testid="stMarkdownContainer"])):not(:has([data-testid="stCaptionContainer"])) {
         display: none !important;
@@ -5639,7 +5663,10 @@ if _ai_question and _ai_question.strip():
             pass
 
         with _answer_slot:
-            st.markdown('<style>@keyframes ai-wait-blink{0%,100%{opacity:1}50%{opacity:.25}}</style>'
+            st.markdown('<style>@keyframes ai-wait-blink{0%,100%{opacity:1}50%{opacity:.25}}'
+                # Chỉ trong lúc chờ AI: giữ nguyên độ sáng các mục bên dưới (Streamlit mặc định làm mờ phần chưa chạy lại).
+                # Thẻ style này mất đi cùng dòng chờ khi trang chạy lại.
+                '[data-stale="true"]{opacity:1 !important;transition:none !important;}</style>'
                 '<div style="color:#facc15;font-weight:600;font-size:14px;animation:ai-wait-blink 2.4s ease-in-out infinite;">⏳ AI is checking the weather & locations...</div>',
                 unsafe_allow_html=True)
 
@@ -6488,10 +6515,10 @@ with col_right:
         st.rerun()
 
     # ── BEST TODAY — thay vị trí 7-DAY FORECAST cũ (cùng kích thước) ─────────
-    # Mỗi vùng: liệt kê các địa điểm có thời tiết đêm nay OK (PERFECT / GOOD STARRY NIGHT).
+    # Mỗi vùng: liệt kê các địa điểm có ít nhất 1 đêm trong 7 ngày tới OK (PERFECT / GOOD STARRY NIGHT).
     # Không có địa điểm nào → ghi "None" (xám). Muốn thêm/bớt vùng chỉ cần sửa _TH_REGIONS.
     _TH_REGIONS = ["kanto", "chubu", "tohoku", "hokkaido", "shikoku", "okinawa", "kyushu"]
-    _TH_MAX_SHOW = 2   # số địa điểm hiển thị tối đa mỗi vùng (còn lại gộp thành +N)
+    _TH_MAX_SHOW = 3   # số địa điểm hiển thị tối đa mỗi vùng (còn lại gộp thành +N)
 
     def _th_short(name):
         n = re.sub(r"^\d+\.\s*", "", name.rsplit(",", 1)[0])
@@ -6500,25 +6527,34 @@ with col_right:
         return n or name
 
     @st.cache_data(ttl=1800, show_spinner=False)
-    def _today_highlight_data(source, day_key):
-        """{region: [(short_name, full_name, tier), ...]} — PERFECT trước, GOOD sau.
-        Chạy tuần tự (không thread) vì @st.cache_data không thread-safe khi write.
-        Dùng danh sách dedupe 60km → ~75 địa điểm; weather fetch đã cache 1h."""
+    def _week_highlight_data(source, day_key):
+        """{region: [(short_name, full_name, tier, day_off), ...]} cho 7 đêm tới.
+        Mỗi địa điểm lấy 1 đêm TỐT NHẤT của nó (PERFECT hơn GOOD, cùng hạng thì đêm sớm hơn).
+        Chạy tuần tự (không thread) vì @st.cache_data không thread-safe khi write."""
         out = {}
         _wx_prefetch([(la, lo) for rk in _TH_REGIONS
                       for _nm, (la, lo) in _locs_for_region(rk, for_best_or_tonight=True)])
+        _rank = {"PERFECT NIGHT": 0, "GOOD STARRY NIGHT": 1}
         for rk in _TH_REGIONS:
             hits = []
             for nm, (la, lo) in _locs_for_region(rk, for_best_or_tonight=True):
-                res = _night_verdict_for_single_loc(la, lo, day_off=0)
-                if not res:
-                    continue
-                tier = res["verdict"].get("tier")
-                if tier in ("PERFECT NIGHT", "GOOD STARRY NIGHT"):
-                    hits.append((_th_short(nm), nm, tier))
-            hits.sort(key=lambda x: 0 if x[2] == "PERFECT NIGHT" else 1)
+                best = None                       # (hạng, day_off, tier)
+                for day_off in range(7):
+                    res = _night_verdict_for_single_loc(la, lo, day_off=day_off)
+                    tier = res["verdict"].get("tier") if res else None
+                    if tier in _rank and (best is None or _rank[tier] < best[0]):
+                        best = (_rank[tier], day_off, tier)
+                        if best[0] == 0:
+                            break
+                if best:
+                    hits.append((_th_short(nm), nm, best[2], best[1]))
+            hits.sort(key=lambda x: (_rank[x[2]], x[3]))
             out[rk] = hits
         return out
+
+    def _th_date(day_off):
+        d = _night_base_jst + timedelta(days=day_off)
+        return f"{d.month}/{d.day}, {('Mon','Tue','Wed','Thu','Fri','Sat','Sun')[d.weekday()]}"
 
     def _th_html(_th_data):
         _th_rows = ""
@@ -6527,13 +6563,13 @@ with col_right:
             _lbl_col = "#e2e8f0" if _hits else "#64748b"
             if _hits:
                 _chips = ""
-                for _sn, _fn, _tier in _hits[:_TH_MAX_SHOW]:
+                for _sn, _fn, _tier, _off in _hits[:_TH_MAX_SHOW]:
                     _c = "#6ee7b7" if _tier == "PERFECT NIGHT" else "#93c5fd"
                     _chips += (f'<span title="{_fn} — {_tier}" style="color:{_c};font-weight:600;'
-                               f'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                               f'min-width:0;flex:0 1 auto;">{_sn}</span>')
+                               f'max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                               f'{_sn}<span style="color:#cbd5e1;font-weight:400;">({_th_date(_off)})</span></span>')
                 if len(_hits) > _TH_MAX_SHOW:
-                    _more = "&#10;".join(h[1] for h in _hits[_TH_MAX_SHOW:])
+                    _more = "&#10;".join(f"{h[1]} ({_th_date(h[3])})" for h in _hits[_TH_MAX_SHOW:])
                     _chips += (f'<span title="{_more}" style="color:#94a3b8;flex:0 0 auto;">'
                                f'+{len(_hits) - _TH_MAX_SHOW}</span>')
             elif _th_data is None:
@@ -6541,18 +6577,18 @@ with col_right:
             else:
                 _chips = '<span style="color:#64748b;font-weight:600;">None</span>'
             _th_rows += (
-                f'<div style="display:flex;align-items:center;gap:6px;height:16px;'
+                f'<div style="display:flex;align-items:flex-start;gap:6px;'
                 f'background:rgba(255,255,255,0.04);border:1px solid #1e293b;border-radius:6px;'
-                f'padding:0 6px;font-size:10px;line-height:16px;">'
+                f'padding:2px 6px;font-size:10px;line-height:16px;">'
                 f'<span style="flex:0 0 52px;color:{_lbl_col};font-weight:700;">'
                 f'{_REGION_LABELS.get(_rk, _rk.title())}</span>'
-                f'<div style="display:flex;gap:6px;min-width:0;flex:1;overflow:hidden;">{_chips}</div>'
+                f'<div style="display:flex;flex-wrap:wrap;column-gap:8px;min-width:0;flex:1;">{_chips}</div>'
                 f'</div>'
             )
         _html = (
             '<div style="margin-top:8px;">'
             '<div style="font-size:12px;color:#94a3b8;font-weight:700;margin-bottom:6px;letter-spacing:0.5px;">'
-            '\U0001f31f HIGHLIGHT TONIGHT</div>'
+            '\U0001f31f HIGHLIGHT THIS WEEK</div>'
             f'<div style="display:flex;flex-direction:column;gap:2px;width:100%;">{_th_rows}</div>'
             '</div>')
         return _html
@@ -6560,16 +6596,16 @@ with col_right:
     _th_ph = st.empty()   # giữ chỗ: hiện ngay (dữ liệu lần trước hoặc 'loading…'), tính xong ở cuối script
 
     def _th_render():
-        _d = st.session_state.get("_th_last")
+        _d = st.session_state.get("_th_week")
         try:
-            _d = _today_highlight_data(st.session_state.weather_source,
+            _d = _week_highlight_data(st.session_state.weather_source,
                                        _night_base_jst.strftime("%Y-%m-%d"))
-            st.session_state._th_last = _d
+            st.session_state._th_week = _d
         except Exception:
             pass
         _th_ph.markdown(_th_html(_d if _d is not None else {}), unsafe_allow_html=True)
 
-    _th_ph.markdown(_th_html(st.session_state.get("_th_last")), unsafe_allow_html=True)
+    _th_ph.markdown(_th_html(st.session_state.get("_th_week")), unsafe_allow_html=True)
 
 with col_left:
     # CSS động cho 7 nút ngày: màu chữ từng nút (T2–T6 trắng, T7 vàng, CN/lễ đỏ) + nút đang chọn (cam)
@@ -7982,7 +8018,10 @@ from concurrent.futures import ThreadPoolExecutor as _GPool
 @st.cache_resource
 def _gpv_runtime():
     """Trạng thái dùng chung giữa các lần chạy lại script và giữa các phiên: cache ảnh, hồ luồng nền, session HTTP."""
-    return {"lock": _gthr.Lock(), "store": {}, "inflight": set(), "pool": _GPool(max_workers=3), "tls": _gthr.local()}
+    return {"lock": _gthr.Lock(), "store": {}, "inflight": {}, "queued": set(),
+            "pool": _GPool(max_workers=2),    # tải nền xa (18:00 các đêm, chế độ khác)
+            "near": _GPool(max_workers=4),    # khung lân cận khi bấm ⬅️/➡️ — hồ riêng, không phải xếp hàng sau việc nền xa
+            "tls": _gthr.local()}
 
 _RT = _gpv_runtime()
 
@@ -8069,22 +8108,32 @@ def _gpv_nframes(model, init_iso):
     return n
 
 def _gpv_frame(model, init_iso, n):
-    """PNG bytes của khung n (cache 30 phút, dùng chung mọi phiên). Lỗi tạm thời (5xx/429/timeout) → thử lại tối đa 3 lần."""
+    """PNG bytes của khung n (cache 30 phút, dùng chung mọi phiên). Mỗi khung chỉ 1 luồng tải; luồng khác chờ kết quả.
+    "inflight" chỉ ghi khung ĐANG tải thật (không tính khung còn xếp hàng) → bấm tới khung đang xếp hàng là tải ngay."""
     k = ("f", model, init_iso, n)
     v = _gpv_cget(k)
     if v is not None:
         return v
-    deadline = _gtime.time() + 8                                  # đang được tải nền → chờ (không tải trùng)
-    while _gtime.time() < deadline:
-        with _RT["lock"]:
-            busy = k in _RT["inflight"]
+    with _RT["lock"]:
+        ev = _RT["inflight"].get(k)
+        owner = ev is None
+        if owner:
+            ev = _RT["inflight"][k] = _gthr.Event()
+    if not owner:                                   # đang được tải ở luồng khác → chờ, không tải trùng
+        ev.wait(8)
         v = _gpv_cget(k)
         if v is not None:
             return v
-        if not busy:
-            break
-        _gtime.sleep(0.03)
-    url = _gpv_url(model, datetime.fromisoformat(init_iso), n)
+    try:
+        return _gpv_download(k, _gpv_url(model, datetime.fromisoformat(init_iso), n))
+    finally:
+        if owner:
+            with _RT["lock"]:
+                _RT["inflight"].pop(k, None)
+            ev.set()
+
+def _gpv_download(k, url):
+    """Tải 1 ảnh. Lỗi tạm thời (5xx/429/timeout) → thử lại tối đa 3 lần."""
     last = None
     for attempt in range(3):
         try:
@@ -8110,9 +8159,9 @@ def _gpv_prefetch(model, init_iso, ns):
         if _gpv_cget(k) is not None:
             continue
         with _RT["lock"]:
-            if k in _RT["inflight"]:
+            if k in _RT["queued"] or k in _RT["inflight"]:
                 continue
-            _RT["inflight"].add(k)
+            _RT["queued"].add(k)
         def _job(model=model, init_iso=init_iso, n=n, k=k):
             try:
                 _gpv_frame(model, init_iso, n)
@@ -8120,8 +8169,8 @@ def _gpv_prefetch(model, init_iso, ns):
                 pass
             finally:
                 with _RT["lock"]:
-                    _RT["inflight"].discard(k)
-        _RT["pool"].submit(_job)
+                    _RT["queued"].discard(k)
+        _RT["near"].submit(_job)
 
 def _gpv_target_utc():
     """Thời điểm đích = 18:00 JST của đêm đang xem trên bảng kết quả (target_date), đổi sang UTC."""
@@ -8259,7 +8308,11 @@ def _gpv_viewer():
             st.image(_img, use_container_width=True)
         except TypeError:
             st.image(_img, use_column_width=True)
-        _gpv_prefetch(model, init_iso, [n for n in (_n_show + 1, _n_show - 1, _n_show + 2) if 1 <= n <= nmax])
+        # Tải sẵn xa hơn theo HƯỚNG đang bấm (6 khung phía trước, 1 khung phía sau)
+        _dir = -1 if _n_show < st.session_state.get("gpv_prev_n", _n_show) else 1
+        st.session_state.gpv_prev_n = _n_show
+        _ahead = [_n_show + _dir * i for i in range(1, 7)] + [_n_show - _dir]
+        _gpv_prefetch(model, init_iso, [n for n in _ahead if 1 <= n <= nmax])
     except Exception as _e:
         _code = getattr(getattr(_e, "response", None), "status_code", None)
         st.caption(f"This frame is unavailable ({'HTTP ' + str(_code) if _code else type(_e).__name__}).")
@@ -8301,31 +8354,56 @@ import plotly.graph_objects as go
 
 # (id, tên, RA J2000 h:m:s, Dec J2000 d:m:s)
 _SKY_TARGETS = [
-    ("M31",      "Andromeda Galaxy",        "0:42:44.3",  "41:16:09"),
-    ("M33",      "Triangulum Galaxy",       "1:33:50.9",  "30:39:37"),
-    ("NGC 869",  "Double Cluster",          "2:19:00",    "57:09:00"),
-    ("IC 1805",  "Heart Nebula",            "2:32:42",    "61:27:00"),
-    ("M45",      "Pleiades",                "3:47:24",    "24:07:00"),
-    ("NGC 1499", "California Nebula",       "4:03:18",    "36:25:00"),
-    ("M1",       "Crab Nebula",             "5:34:31.9",  "22:00:52"),
-    ("M42",      "Orion Nebula",            "5:35:17.3",  "-5:23:28"),
-    ("IC 434",   "Horsehead Nebula",        "5:40:59",    "-2:27:30"),
-    ("NGC 2024", "Flame Nebula",            "5:41:42",    "-1:51:00"),
-    ("NGC 2244", "Rosette Nebula",          "6:31:55",    "4:56:30"),
-    ("M81",      "Bode's Galaxy",           "9:55:33.2",  "69:03:55"),
-    ("M51",      "Whirlpool Galaxy",        "13:29:52.7", "47:11:43"),
-    ("M101",     "Pinwheel Galaxy",         "14:03:12.5", "54:20:57"),
-    ("M13",      "Hercules Cluster",        "16:41:41.2", "36:27:37"),
-    ("Rho Oph",  "Rho Ophiuchi",            "16:25:35.1", "-23:26:50"),
-    ("M20",      "Trifid Nebula",           "18:02:23",   "-23:01:48"),
-    ("M8",       "Lagoon Nebula",           "18:03:37",   "-24:23:12"),
-    ("M16",      "Eagle Nebula",            "18:18:48",   "-13:49:00"),
-    ("M17",      "Omega Nebula",            "18:20:47",   "-16:10:36"),
-    ("M57",      "Ring Nebula",             "18:53:35.1", "33:01:45"),
-    ("M27",      "Dumbbell Nebula",         "19:59:36.3", "22:43:16"),
-    ("NGC 6992", "Veil Nebula",             "20:56:24",   "31:43:00"),
-    ("NGC 7000", "North America Nebula",    "20:58:47",   "44:19:48"),
-    ("GC",       "Galactic Center (Milky Way)", "17:45:40.04", "-29:00:28.1"),
+    ("M31",      "Andromeda Galaxy",             "0:42:44.3", "41:16:09"),
+    ("NGC 253",  "Sculptor Galaxy",              "0:47:33", "-25:17:18"),
+    ("NGC 281",  "Pacman Nebula",                "0:52:59", "56:37:19"),
+    ("M33",      "Triangulum Galaxy",            "1:33:50.9", "30:39:37"),
+    ("M74",      "Phantom Galaxy",               "1:36:42", "15:47:01"),
+    ("NGC 869",  "Double Cluster",               "2:19:00", "57:09:00"),
+    ("IC 1805",  "Heart Nebula",                 "2:32:42", "61:27:00"),
+    ("IC 1848",  "Soul Nebula",                  "2:51:36", "60:26:00"),
+    ("IC 342",   "Hidden Galaxy",                "3:46:48", "68:05:46"),
+    ("M45",      "Pleiades",                     "3:47:24", "24:07:00"),
+    ("NGC 1499", "California Nebula",            "4:03:18", "36:25:00"),
+    ("IC 405",   "Flaming Star Nebula",          "5:16:29", "34:21:00"),
+    ("M1",       "Crab Nebula",                  "5:34:31.9", "22:00:52"),
+    ("M42",      "Orion Nebula",                 "5:35:17.3", "-5:23:28"),
+    ("IC 434",   "Horsehead Nebula",             "5:40:59", "-2:27:30"),
+    ("NGC 2024", "Flame Nebula",                 "5:41:42", "-1:51:00"),
+    ("M35",      "M35 Open Cluster",             "6:09:00", "24:21:00"),
+    ("NGC 2244", "Rosette Nebula",               "6:31:55", "4:56:30"),
+    ("NGC 2264", "Cone & Christmas Tree",        "6:40:58", "9:53:44"),
+    ("IC 2177",  "Seagull Nebula",               "7:04:25", "-10:27:18"),
+    ("M44",      "Beehive Cluster",              "8:40:24", "19:40:00"),
+    ("M81",      "Bode's Galaxy",                "9:55:33.2", "69:03:55"),
+    ("M82",      "Cigar Galaxy",                 "9:55:52", "69:40:47"),
+    ("M97",      "Owl Nebula",                   "11:14:48", "55:01:08"),
+    ("M65",      "Leo Triplet",                  "11:18:56", "13:05:32"),
+    ("M106",     "M106 Galaxy",                  "12:18:58", "47:18:13"),
+    ("NGC 4565", "Needle Galaxy",                "12:36:21", "25:59:15"),
+    ("M104",     "Sombrero Galaxy",              "12:39:59", "-11:37:23"),
+    ("M64",      "Black Eye Galaxy",             "12:56:44", "21:40:58"),
+    ("M63",      "Sunflower Galaxy",             "13:15:49", "42:01:45"),
+    ("M51",      "Whirlpool Galaxy",             "13:29:52.7", "47:11:43"),
+    ("M83",      "Southern Pinwheel",            "13:37:01", "-29:51:56"),
+    ("M3",       "M3 Globular Cluster",          "13:42:11", "28:22:32"),
+    ("M101",     "Pinwheel Galaxy",              "14:03:12.5", "54:20:57"),
+    ("Rho Oph",  "Rho Ophiuchi",                 "16:25:35.1", "-23:26:50"),
+    ("M13",      "Hercules Cluster",             "16:41:41.2", "36:27:37"),
+    ("M20",      "Trifid Nebula",                "18:02:23", "-23:01:48"),
+    ("M8",       "Lagoon Nebula",                "18:03:37", "-24:23:12"),
+    ("M16",      "Eagle Nebula",                 "18:18:48", "-13:49:00"),
+    ("M17",      "Omega Nebula",                 "18:20:47", "-16:10:36"),
+    ("M22",      "M22 Globular Cluster",         "18:36:24", "-23:54:17"),
+    ("M57",      "Ring Nebula",                  "18:53:35.1", "33:01:45"),
+    ("M27",      "Dumbbell Nebula",              "19:59:36.3", "22:43:16"),
+    ("NGC 6888", "Crescent Nebula",              "20:12:07", "38:21:18"),
+    ("NGC 6992", "Veil Nebula",                  "20:56:24", "31:43:00"),
+    ("NGC 7000", "North America Nebula",         "20:58:47", "44:19:48"),
+    ("IC 1396",  "Elephant's Trunk",             "21:39:06", "57:30:00"),
+    ("NGC 7293", "Helix Nebula",                 "22:29:39", "-20:50:14"),
+    ("NGC 7635", "Bubble Nebula",                "23:20:48", "61:12:06"),
+    ("GC",       "Galactic Center (Milky Way)",  "17:45:40.04", "-29:00:28.1"),
 ]
 _SKY_COLORS = ["#a78bfa", "#34d399", "#f472b6", "#60a5fa", "#fb923c", "#f87171", "#2dd4bf", "#c084fc"]
 
