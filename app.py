@@ -4573,7 +4573,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       L.DomEvent.disableScrollPropagation(wrapper);
 
       // ── Container row ──────────────────────────────────────────────────────
-      var row = L.DomUtil.create('div', '', wrapper);
+      var row = L.DomUtil.create('div', 'astro-search-row', wrapper);
       row.style.cssText = (
         'display:flex;align-items:center;gap:4px;'
         + 'background:rgba(15,23,42,0.92);border:1px solid #334155;'
@@ -4607,7 +4607,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       });
 
       // ── Dropdown ───────────────────────────────────────────────────────────
-      var dropdown = L.DomUtil.create('div', '', wrapper);
+      var dropdown = L.DomUtil.create('div', 'astro-search-list', wrapper);
       dropdown.style.cssText = (
         'position:absolute;top:36px;left:0;z-index:9999;'
         + 'background:rgba(15,23,42,0.97);border:1px solid #334155;'
@@ -5108,6 +5108,22 @@ m.get_root().html.add_child(folium.Element("""
 }
 .leaflet-tooltip::before { display: none !important; }
 .leaflet-control-attribution { display: none !important; }
+/* ── Điện thoại (map hẹp). Desktop giữ nguyên. ── */
+@media (max-width: 600px) {
+    /* popup ảnh + info: thu còn ~55% (cả chữ) */
+    .leaflet-tooltip { padding: 3px !important; }
+    .leaflet-tooltip > div { zoom: 0.55; }
+    /* sát mép trái / trên */
+    .leaflet-left .leaflet-control { margin-left: 2px !important; }
+    .leaflet-top .leaflet-control { margin-top: 2px !important; }
+    /* nút + − nhỏ, mờ */
+    .leaflet-control-zoom { opacity: 0.3; }
+    .leaflet-control-zoom a { width: 22px !important; height: 22px !important; line-height: 22px !important; font-size: 14px !important; }
+    /* ô Search ngắn hơn, danh sách địa điểm thu còn 65% */
+    .astro-search-row { padding: 2px 5px !important; }
+    .astro-search-row input { width: 82px !important; font-size: 10px !important; }
+    .astro-search-list { zoom: 0.65; top: 40px !important; min-width: 280px !important; max-height: 420px !important; }
+}
 </style>
 """))
 
