@@ -425,7 +425,7 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
 
 /* ── Điện thoại: bớt khoảng trống, map thấp hơn để còn chỗ vuốt xuống xem bảng ── */
 @media (max-width: 600px) {
-    :root { --ms: 95px; }
+    :root { --ms: 0px; }
     [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
     iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
     /* khối chỉ chứa <style> (cao 0) vẫn chiếm 1 khoảng gap → triệt phần gap, chỉ với các khối nằm TRƯỚC map */
@@ -434,6 +434,7 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
     [data-testid="stLayoutWrapper"]:has(> .st-key-astro_ai_panel) { margin-bottom: -18px !important; }
     [data-testid="stLayoutWrapper"]:has(> .st-key-nav_box) { margin-top: -51px !important; }
     [data-testid="stLayoutWrapper"]:has(> .stHorizontalBlock) ~ * { margin-top: -8px !important; }
+    [data-testid="stElementContainer"]:has(> iframe[height="272"]), [data-testid="stElementContainer"]:has(iframe[height="272"]) { margin-bottom: -26px !important; }
     [data-testid="stMarkdown"] hr { margin: 0 !important; }
     [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] hr) { margin-top: 0 !important; margin-bottom: -6px !important; }
     [data-testid="stMarkdown"] h3 { padding: 6px 0 8px !important; margin: 0 !important; }
@@ -4156,7 +4157,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       }
 
       function _himEnter() {
-        himRow.style.display = 'flex';
+        himRow.style.display = 'none';  // ẩn khung "Himawari IR ..." (animation vẫn chạy mặc định)
         himLbl.textContent = 'JMA Himawari IR  loading...';
         himLabelLayer = L.tileLayer(HIM_LABELS, { maxZoom: 19, zIndex: 10, opacity: 0.9 });
         himLabelLayer.addTo(map);
@@ -4361,7 +4362,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
       var wLbl = L.DomUtil.create('span', '', windyRow);
       wLbl.textContent = 'Windy layer';
-      wLbl.style.cssText = 'color:#e2e8f0;font-size:11px;font-weight:600;white-space:nowrap;';
+      wLbl.style.cssText = 'display:none;';
       var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
       _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
