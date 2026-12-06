@@ -409,6 +409,35 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+st.markdown("""
+<style>
+/* ── Nối 7 tab ngày + bảng kết quả thành 1 khối ── */
+div.st-key-nav_box[data-testid="stVerticalBlock"] {
+    background: linear-gradient(180deg, rgba(60,26,8,.85), rgba(40,18,6,.78)) !important;
+    border: 1px solid rgba(251,146,60,.45) !important; border-bottom: 1px solid rgba(251,146,60,.20) !important;
+    border-radius: 16px 16px 0 0 !important; padding: 8px 8px 0 8px !important; margin-bottom: 0 !important;
+}
+[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .wx-card) { margin-top: -16px !important; }
+.wx-card { border-top: none !important; border-radius: 0 0 16px 16px !important; }
+/* ── Icon / số liệu trong bảng: căn giữa ô ── */
+.wx-card .wx-table th, .wx-card .wx-table td { text-align: center !important; }
+.wx-card .wx-table td > div[style*="display:flex"] { justify-content: center !important; }
+
+/* ── Điện thoại: bớt khoảng trống, map thấp hơn để còn chỗ vuốt xuống xem bảng ── */
+@media (max-width: 600px) {
+    :root { --ms: 95px; }
+    [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
+    iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
+    /* khối chỉ chứa <style> (cao 0) vẫn chiếm 1 khoảng gap → triệt phần gap, chỉ với các khối nằm TRƯỚC map */
+    [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child):has(~ [data-testid="stElementContainer"] iframe[title="streamlit_folium.st_folium"]) { margin-bottom: -16px !important; }
+    [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > div[style*="38px"]:only-child):has(~ [data-testid="stElementContainer"] iframe[title="streamlit_folium.st_folium"]) { display: none !important; }
+    [data-testid="stLayoutWrapper"]:has(> .st-key-astro_ai_panel) { margin-bottom: -18px !important; }
+    [data-testid="stLayoutWrapper"]:has(> .st-key-nav_box) { margin-top: -51px !important; }
+    [data-testid="stLayoutWrapper"]:has(> .stHorizontalBlock) ~ * { margin-top: -8px !important; }
+}
+</style>
+""", unsafe_allow_html=True)
+
 UI_AURORA = True   # False = quay về giao diện phẳng như cũ
 
 if UI_AURORA:
@@ -453,7 +482,7 @@ div[class*="st-key-astro_ai_answer_box"] {
 for k, v in [("lat", 35.6895), ("lon", 139.6917),
              ("map_center", [35.6895, 139.6917]), ("zoom", 7),
              ("day_offset", 0), ("location_name", "Tokyo, Japan"),
-             ("is_custom_point", True), ("weather_source", "🔀 Blend (JMA+ECMWF)"), ("star_mode", "both"),
+             ("is_custom_point", True), ("weather_source", "🔀 Blend (JMA&ECMWF)"), ("star_mode", "both"),
              ("active_source_used", "JMA"),
              ("_last_tip", None), ("_last_lc", None),
              ("_source_auto", True), ("_ecmwf_available", True),
@@ -465,8 +494,8 @@ for k, v in [("lat", 35.6895), ("lon", 139.6917),
     if k not in st.session_state:
         st.session_state[k] = v
 
-# Nippon Kishou chỉ có 3 đêm đầu: từ đêm thứ 4 tự chuyển sang JMA+ECMWF (model);
-# quay lại 3 đêm đầu thì tự chuyển về NK+JMA+ECMWF (both). User chọn tay → không tự đổi nữa.
+# Nippon Kishou chỉ có 3 đêm đầu: từ đêm thứ 4 tự chuyển sang JMA&ECMWF (model);
+# quay lại 3 đêm đầu thì tự chuyển về NK+JMA&ECMWF (both). User chọn tay → không tự đổi nữa.
 if st.session_state.day_offset >= 3:
     if st.session_state.star_mode in ("nk", "both"):
         st.session_state.star_mode = "model"
@@ -1879,12 +1908,12 @@ next_date   = target_date + timedelta(days=1)
 
 moon_pct, moon_text = get_moon_phase_percent(target_date)
 
-# Lựa chọn nguồn cũ đã lưu (US (GFS) / Blend có GFS) → chuyển sang Blend JMA+ECMWF
-if st.session_state.weather_source in ("US (GFS)", "🔀 Blend (JMA+ECMWF+" + "GFS)"):
-    st.session_state.weather_source = "🔀 Blend (JMA+ECMWF)"
+# Lựa chọn nguồn cũ đã lưu (US (GFS) / Blend có GFS) → chuyển sang Blend JMA&ECMWF
+if st.session_state.weather_source in ("US (GFS)", "🔀 Blend (JMA&ECMWF+" + "GFS)", "🔀 Blend (JMA&ECMWF)"):
+    st.session_state.weather_source = "🔀 Blend (JMA&ECMWF)"
 
 prefer_jma = (st.session_state.weather_source != "EU (ECMWF)")
-use_blend  = (st.session_state.weather_source == "🔀 Blend (JMA+ECMWF)")
+use_blend  = (st.session_state.weather_source == "🔀 Blend (JMA&ECMWF)")
 use_ecmwf  = (st.session_state.weather_source == "EU (ECMWF)")
 # (đoạn tải thời tiết đã được chuyển xuống sau map — xem 'TẢI THỜI TIẾT + BẢNG KẾT QUẢ')
 
@@ -1916,7 +1945,7 @@ def _build_night_data(lat, lon, slots, hourly_data_frozen, weather_source, loc_u
     hourly = dict(hourly_data_frozen) if hourly_data_frozen else {}
 
     _prefer_jma = weather_source != "EU (ECMWF)"
-    _use_blend  = weather_source == "🔀 Blend (JMA+ECMWF)"
+    _use_blend  = weather_source == "🔀 Blend (JMA&ECMWF)"
     _use_ecmwf  = weather_source == "EU (ECMWF)"
 
     # Blend weight tính theo lead time của TỪNG slot (giờ UTC của slot − giờ UTC hiện tại)
@@ -3626,7 +3655,7 @@ def _prefetch_selected_location():
     la3, lo3 = round(float(la), 3), round(float(lo), 3)
     _run_in_thread(_fetch_weather_raw, la, lo)
     _run_in_thread(_current_temp, la3, lo3)
-    if (st.session_state.weather_source == "🔀 Blend (JMA+ECMWF)"
+    if (st.session_state.weather_source == "🔀 Blend (JMA&ECMWF)"
             and st.session_state.get("star_mode", "both") != "model"
             and st.session_state.day_offset < 3):
         _run_in_thread(_nk_raw, la3, lo3)
@@ -5836,13 +5865,13 @@ if _ai_rows:
             f'<div style="color:#94a3b8;font-size:10px;margin:2px 0 0 23px;line-height:1.35;">{" · ".join(_bits)}</div>'
             f'</div>')
     st.markdown(f"""
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <style>
 .ai-sum{{transform:translateY(-100%) scale(0.6667);max-width:calc((100% - 12px) * 1.5);}}
 @media (min-width:768px) and (pointer:fine){{.ai-sum{{transform:translateY(-100%) scale(0.85);max-width:calc((100% - 12px) * 1.17);}}}}
 </style>
 <div class="ai-sum" style="
-  position:absolute;top:584px;left:2px;transform-origin:left bottom;
+  position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   width:340px;
   background:rgba(4,22,32,0.95);border:1.5px solid rgba(103,232,249,0.80);
   border-radius:10px;padding:8px 12px;
@@ -5898,9 +5927,9 @@ if _scan_r2 and _scan_r2 != "none":
         _rows_joined_tn = "".join(_rows_html_parts_tn)
         _region_lbl_tn = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
         st.markdown(f"""
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <div style="
-  position:absolute;top:457px;left:2px;
+  position:absolute;top:calc(457px - var(--ms,0px));left:2px;
   width:320px;
   background:rgba(40,5,20,0.95);border:1.5px solid rgba(251,207,232,0.80);
   border-radius:10px;padding:8px 12px;
@@ -5958,9 +5987,9 @@ if _scan_r2 and _scan_r2 != "none":
             )
         _rows_joined = "".join(_rows_html_parts)
         st.markdown(f"""
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <div style="
-  position:absolute;top:457px;left:2px;
+  position:absolute;top:calc(457px - var(--ms,0px));left:2px;
   width:320px;
   background:rgba(40,15,5,0.95);border:1.5px solid rgba(251,146,36,0.85);
   border-radius:10px;padding:8px 12px;
@@ -5992,9 +6021,9 @@ if _scan_r2 and _scan_r2 != "none":
             _region_lbl_fb = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
             _ban_txt = f"{_sr_date2.month}/{_sr_date2.day} : PERFECT NIGHT ({_region_lbl_fb})   {_n_spots} spot{'s' if _n_spots > 1 else ''} / moon {_scan_r2['moon_illum']:.0f}%"
         st.markdown(f"""
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <div style="
-  position:absolute;top:557px;left:2px;
+  position:absolute;top:calc(557px - var(--ms,0px));left:2px;
   display:inline-flex;align-items:center;
   white-space:nowrap;width:fit-content;
   background:{_ban_bg};border:1.5px solid {_ban_bdr};
@@ -6043,9 +6072,9 @@ elif _scan_r2 == "none":
         return " ".join(_icons)
     _fallback_icon_str = _fallback_icons(_fallback_lbl)
     st.markdown(f"""
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
 <div style="
-  position:absolute;top:557px;left:2px;
+  position:absolute;top:calc(557px - var(--ms,0px));left:2px;
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;width:fit-content;
   background:rgba(10,14,22,0.90);border:1.5px solid rgba(148,163,184,0.35);
   border-radius:10px;padding:6px 28px 6px 13px;
@@ -6216,7 +6245,7 @@ def _jma_has_data_for_date(hourly, date_prefix):
 # Auto-switch: chỉ can thiệp khi đang dùng JMA đơn lẻ, không đụng Blend
 if st.session_state._source_auto and hourly_data:
     _cur = st.session_state.weather_source
-    if _cur not in ("🔀 Blend (JMA+ECMWF)", "EU (ECMWF)"):
+    if _cur not in ("🔀 Blend (JMA&ECMWF)", "EU (ECMWF)"):
         jma_ok = (_jma_has_data_for_date(hourly_data, target_date.strftime("%Y-%m-%d")) or
                   _jma_has_data_for_date(hourly_data, next_date.strftime("%Y-%m-%d")))
         if not jma_ok:
@@ -6224,7 +6253,7 @@ if st.session_state._source_auto and hourly_data:
 
 # Sau auto-switch, cập nhật lại flags theo source hiện tại
 prefer_jma = (st.session_state.weather_source != "EU (ECMWF)")
-use_blend  = (st.session_state.weather_source == "🔀 Blend (JMA+ECMWF)")
+use_blend  = (st.session_state.weather_source == "🔀 Blend (JMA&ECMWF)")
 use_ecmwf  = (st.session_state.weather_source == "EU (ECMWF)")
 
 # UTC offset của location hiện tại (tính bằng giây) — dùng cho moon altitude
@@ -6273,8 +6302,8 @@ sources_used = set(sources_used)  # trả về từ cache là frozenset hoặc s
 
 # Label thực tế đã dùng — phân biệt auto-fallback với user chọn tay
 if use_blend:
-    active_source_label = ("🔀 Nippon Kishou & JMA+ECMWF" if st.session_state.day_offset < 3
-                           else "🔀 JMA+ECMWF")
+    active_source_label = ("🔀 Nippon Kishou & JMA&ECMWF" if st.session_state.day_offset < 3
+                           else "🔀 JMA&ECMWF")
 elif "ECMWF" in sources_used and "JMA" in sources_used:
     active_source_label = "JMA + EU (ECMWF)"
 elif "ECMWF" in sources_used and prefer_jma:
@@ -6347,7 +6376,7 @@ if _verdict:
   .astro-maplabel-stars{{ font-size:9px;letter-spacing:0; }}
 }}
 </style>
-<div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9999;">
+<div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9999;">
 <div class="astro-maplabel">
   <span class="astro-maplabel-top">{_date_label}</span>
   <div class="astro-maplabel-main">
@@ -6587,9 +6616,9 @@ with col_right:
 
     # Weather source selectbox + source label
     # Dynamic key theo weather_source → widget re-render đúng khi auto-fallback sang ECMWF
-    # 3 lựa chọn cuối đều dùng dữ liệu Blend (JMA+ECMWF) cho mây/độ ẩm/gió...; chỉ khác cách tính SAO:
+    # 3 lựa chọn cuối đều dùng dữ liệu Blend (JMA&ECMWF) cho mây/độ ẩm/gió...; chỉ khác cách tính SAO:
     #   MODEL = sao của mô hình | NK = sao Nippon Kishou (3 đêm đầu) | NK+MODEL = trung bình hai bên
-    _BLEND = "🔀 Blend (JMA+ECMWF)"
+    _BLEND = "🔀 Blend (JMA&ECMWF)"
     _MODE_OF = {"MODEL": "model", "NK": "nk", "NK+MODEL": "both"}
     _nk_ok = st.session_state.day_offset < 3      # Nippon Kishou chỉ có dữ liệu 3 đêm đầu
     source_options = ["JMA", "EU (ECMWF)", "MODEL", "NK", "NK+MODEL"]   # NK luôn chọn được; đêm 4–7 tự dùng sao của mô hình
@@ -6600,8 +6629,8 @@ with col_right:
         cur_src = st.session_state.weather_source if st.session_state.weather_source in source_options else "JMA"
     src_key = f"sel_source_{cur_src.replace(' ', '_').replace('(', '').replace(')', '').replace('+', 'p')}"
     def _src_disp(v):
-        return {"MODEL": "🔀 JMA+ECMWF", "NK": "⭐ Nippon Kishou",
-                "NK+MODEL": "🔀 Nippon Kishou & JMA+ECMWF"}.get(v, v)
+        return {"MODEL": "🔀 JMA&ECMWF", "NK": "⭐ Nippon Kishou",
+                "NK+MODEL": "🔀 Nippon Kishou & JMA&ECMWF"}.get(v, v)
     chosen = st.selectbox("src", source_options,
                           index=source_options.index(cur_src),
                           format_func=_src_disp,
@@ -6905,19 +6934,19 @@ div.st-key-nav1[data-testid="stVerticalBlock"],
             return f'<span style="color:{col};white-space:nowrap;">{icon} {ws_str}</span>'
 
         # Sao mỗi giờ theo chế độ: model = mô hình | nk = Nippon Kishou (3 đêm đầu, sau đó dùng mô hình)
-        # | both = trung bình hai bên (3 đêm đầu), sau đó chỉ mô hình. Mây/ẩm/gió luôn từ JMA+ECMWF.
+        # | both = trung bình hai bên (3 đêm đầu), sau đó chỉ mô hình. Mây/ẩm/gió luôn từ JMA&ECMWF.
         _smode = st.session_state.get("star_mode", "both")
         if st.session_state.day_offset >= 3:
             _smode = "model"            # Nippon Kishou chỉ có 3 đêm đầu
         _nk_map = {}
-        if st.session_state.weather_source == "🔀 Blend (JMA+ECMWF)" and _smode in ("nk", "both"):
+        if st.session_state.weather_source == "🔀 Blend (JMA&ECMWF)" and _smode in ("nk", "both"):
             try:
                 _nk_map = _nk_star_fetch(round(float(st.session_state.lat), 3),
                                          round(float(st.session_state.lon), 3))
             except Exception:
                 _nk_map = {}
-        _star_tip = ("Nippon Kishou Star Index (nights 1–3; JMA+ECMWF afterwards)" if _smode == "nk"
-                     else "Average of Nippon Kishou Star Index and JMA+ECMWF")
+        _star_tip = ("Nippon Kishou Star Index (nights 1–3; JMA&ECMWF afterwards)" if _smode == "nk"
+                     else "Average of Nippon Kishou Star Index and JMA&ECMWF")
         _night_d = target_date.date()
         _nk_hits = 0
         rows_html = ''
