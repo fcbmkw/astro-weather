@@ -423,11 +423,13 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
 .wx-card .wx-table th, .wx-card .wx-table td { text-align: center !important; }
 .wx-card .wx-table td > div[style*="display:flex"] { justify-content: center !important; }
 
-/* ── Điện thoại: bớt khoảng trống, map thấp hơn để còn chỗ vuốt xuống xem bảng ── */
+/* ── Điện thoại: map thấp hơn (520px) ── */
 @media (max-width: 600px) {
     :root { --ms: 55px; }
-    [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
     iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
+}
+/* ── Mọi màn hình (desktop + điện thoại): bớt khoảng trống ── */
+[data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
     /* khối chỉ chứa <style> (cao 0) vẫn chiếm 1 khoảng gap → triệt phần gap, chỉ với các khối nằm TRƯỚC map */
     [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child):has(~ [data-testid="stElementContainer"] iframe[title="streamlit_folium.st_folium"]) { margin-bottom: -16px !important; }
     [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > div[style*="38px"]:only-child):has(~ [data-testid="stElementContainer"] iframe[title="streamlit_folium.st_folium"]) { display: none !important; }
@@ -441,7 +443,6 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
     [data-testid="stMarkdown"] hr { margin: 0 !important; }
     [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] hr) { margin-top: 0 !important; margin-bottom: -6px !important; }
     [data-testid="stMarkdown"] h3 { padding: 6px 0 8px !important; margin: 0 !important; }
-}
 </style>
 """, unsafe_allow_html=True)
 
