@@ -434,6 +434,9 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
     [data-testid="stLayoutWrapper"]:has(> .st-key-astro_ai_panel) { margin-bottom: -18px !important; }
     [data-testid="stLayoutWrapper"]:has(> .st-key-nav_box) { margin-top: -51px !important; }
     [data-testid="stLayoutWrapper"]:has(> .stHorizontalBlock) ~ * { margin-top: -8px !important; }
+    [data-testid="stMarkdown"] hr { margin: 0 !important; }
+    [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] hr) { margin-top: 0 !important; margin-bottom: -6px !important; }
+    [data-testid="stMarkdown"] h3 { padding: 6px 0 8px !important; margin: 0 !important; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -5142,6 +5145,9 @@ m.get_root().html.add_child(folium.Element("""
     /* popup ảnh + info: thu còn ~55% (cả chữ) */
     .leaflet-tooltip { padding: 3px !important; }
     .leaflet-tooltip > div { zoom: 0.55; }
+    /* map thấp hơn (khung iframe 480px) → map bên trong co theo, không bị cắt mất nút góc dưới */
+    html, body { height: 100% !important; }
+    #map_div, #map_div2 { height: 100vh !important; }
     /* sát mép trái / trên */
     .leaflet-left .leaflet-control { margin-left: 2px !important; }
     .leaflet-top .leaflet-control { margin-top: 2px !important; }
