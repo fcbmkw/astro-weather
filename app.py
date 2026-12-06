@@ -423,10 +423,11 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
 .wx-card .wx-table th, .wx-card .wx-table td { text-align: center !important; }
 .wx-card .wx-table td > div[style*="display:flex"] { justify-content: center !important; }
 
-/* ── Điện thoại: map thấp hơn (520px) ── */
+/* ── Map: desktop 600px, điện thoại 520px ── */
+:root { --ms: -25px; }   /* desktop: map 600px (575 - (-25)) */
+iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
 @media (max-width: 600px) {
     :root { --ms: 55px; }
-    iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
 }
 /* ── Mọi màn hình (desktop + điện thoại): bớt khoảng trống ── */
 [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
@@ -5158,14 +5159,14 @@ m.get_root().html.add_child(folium.Element("""
 }
 .leaflet-tooltip::before { display: none !important; }
 .leaflet-control-attribution { display: none !important; }
+/* map bên trong luôn lấp đầy khung iframe (desktop 600px, phone 520px) */
+html, body { height: 100% !important; }
+#map_div, #map_div2 { height: 100vh !important; }
 /* ── Điện thoại (map hẹp). Desktop giữ nguyên. ── */
 @media (max-width: 600px) {
     /* popup ảnh + info: thu còn ~55% (cả chữ) */
     .leaflet-tooltip { padding: 3px !important; }
     .leaflet-tooltip > div { zoom: 0.55; }
-    /* map thấp hơn (khung iframe 480px) → map bên trong co theo, không bị cắt mất nút góc dưới */
-    html, body { height: 100% !important; }
-    #map_div, #map_div2 { height: 100vh !important; }
     /* sát mép trái / trên */
     .leaflet-left .leaflet-control { margin-left: 2px !important; }
     .leaflet-top .leaflet-control { margin-top: 2px !important; }
@@ -6814,6 +6815,7 @@ with col_left:
 <style>
 /* ── Pull col_left content closer to map ── */
 .st-key-nav_box { margin-top: -58px !important; }
+@media (min-width: 601px) { .stHorizontalBlock:has(.st-key-nav_box) > [data-testid="stColumn"]:last-child { margin-top: -93px !important; } }
 
 /* LPM button is now a floating map control (bottomright) */
 
