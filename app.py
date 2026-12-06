@@ -425,7 +425,7 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
 
 /* ── Điện thoại: bớt khoảng trống, map thấp hơn để còn chỗ vuốt xuống xem bảng ── */
 @media (max-width: 600px) {
-    :root { --ms: 0px; }
+    :root { --ms: 55px; }
     [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
     iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
     /* khối chỉ chứa <style> (cao 0) vẫn chiếm 1 khoảng gap → triệt phần gap, chỉ với các khối nằm TRƯỚC map */
@@ -435,6 +435,9 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
     [data-testid="stLayoutWrapper"]:has(> .st-key-nav_box) { margin-top: -51px !important; }
     [data-testid="stLayoutWrapper"]:has(> .stHorizontalBlock) ~ * { margin-top: -8px !important; }
     [data-testid="stElementContainer"]:has(> iframe[height="272"]), [data-testid="stElementContainer"]:has(iframe[height="272"]) { margin-bottom: -26px !important; }
+    [data-testid="stMultiSelect"] [data-baseweb="tag"] { font-size: 11px !important; height: 22px !important; max-width: 100% !important; }
+    [data-testid="stMultiSelect"] [data-baseweb="tag"] span { font-size: 11px !important; }
+    [data-testid="stMultiSelect"] input, [data-testid="stMultiSelect"] [data-baseweb="select"] { font-size: 12px !important; }
     [data-testid="stMarkdown"] hr { margin: 0 !important; }
     [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] hr) { margin-top: 0 !important; margin-bottom: -6px !important; }
     [data-testid="stMarkdown"] h3 { padding: 6px 0 8px !important; margin: 0 !important; }
@@ -3592,6 +3595,19 @@ st.markdown(
     div[data-testid="stChatInput"] > div > div > div:has(button) {
         flex: 0 0 auto !important; width: auto !important; margin-left: auto !important;
     }
+    /* Có nội dung nhập: cho xuống dòng, ô cao dần (tối đa ~6 dòng) để thấy hết câu */
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div,
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div > div,
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) div:has(> textarea),
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) [data-baseweb="textarea"],
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) [data-baseweb="base-input"] {
+        height: auto !important; min-height: 38px !important; max-height: 140px !important;
+    }
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div > div { align-items: flex-end !important; }
+    div[data-testid="stChatInput"] textarea:not(:placeholder-shown) {
+        min-height: 24px !important; max-height: 126px !important;
+        line-height: 20px !important; white-space: pre-wrap !important; overflow-y: auto !important; padding: 2px 0 !important;
+    }
     /* Ẩn khung kết quả trống khi chưa có câu trả lời */
     div[class*="st-key-astro_ai_answer_box"]:not(:has([data-testid="stMarkdownContainer"])):not(:has([data-testid="stCaptionContainer"])) {
         display: none !important;
@@ -6188,6 +6204,25 @@ _mkw_comp.html("""<script>
     hideOrig();
     var ci = D.querySelector('[data-testid="stChatInput"]');
     if (!ci) return;
+    var ta = ci.querySelector('textarea');
+    if (ta && ta.__asTok !== TOKEN) {
+      ta.__asTok = TOKEN;
+      var busy = false;
+      var fit = function() {
+        if (busy) return; busy = true;
+        if (!ta.value) { ta.style.removeProperty('height'); }
+        else {
+          ta.style.setProperty('height', 'auto', 'important');
+          ta.style.setProperty('height', Math.min(ta.scrollHeight, 126) + 'px', 'important');
+        }
+        setTimeout(function() { busy = false; }, 0);
+      };
+      ta.addEventListener('input', function() { fit(); setTimeout(fit, 30); });
+      ta.addEventListener('focus', fit);
+      // Streamlit tự đặt lại style.height khi gõ → áp lại chiều cao theo nội dung
+      new MutationObserver(function() { if (ta.value && ta.style.getPropertyPriority('height') !== 'important') fit(); })
+        .observe(ta, {attributes: true, attributeFilter: ['style']});
+    }
     // Iframe chứa script này có thể bị Streamlit dựng lại sau mỗi lần hỏi AI: nút cũ vẫn nằm trong trang nhưng handler của nó
     // thuộc iframe đã huỷ nên bấm không có tác dụng. Mỗi bản script có TOKEN riêng → thấy nút của bản cũ thì xoá và tạo lại.
     var ex = ci.querySelector('.nc-btn');
@@ -7519,11 +7554,11 @@ def _cam_card_html(img_src, link, sub, title, stamp, btn_label, extra=""):
     """Thẻ camera dùng chung cho Sky & Road: cùng khung, ảnh 16:9 full-width, cùng bố cục chú thích."""
     shot = ""
     if img_src:
-        shot = (f'<a href="{link}" target="_blank" rel="noopener">'
+        shot = (f'<div>'
                 f'<img src="{img_src}" referrerpolicy="no-referrer" '
                 f'alt="Camera image unavailable — open the source page" '
                 f'style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;'
-                f'display:block;margin-bottom:10px;background:#1e293b;"></a>')
+                f'display:block;margin-bottom:10px;background:#1e293b;"></div>')
     return (f'<div style="{_lc_card}">{shot}'
             f'<div style="color:#94a3b8;font-size:12px;margin-bottom:4px;min-height:34px;line-height:17px;">{sub}</div>'
             f'<div style="color:#e2e8f0;font-size:15px;font-weight:700;margin-bottom:8px;">'
@@ -7549,7 +7584,7 @@ html,body{margin:0;padding:0;background:transparent;font-family:sans-serif;}
 .ttl span{color:#64748b;font-weight:500;font-size:12px;}
 </style></head><body>
 <div class="card">
-  <div class="shot"><a href="__LINK__" target="_blank" rel="noopener"><img id="im" referrerpolicy="no-referrer" alt="Camera image unavailable — open the source page"></a>
+  <div class="shot"><div><img id="im" referrerpolicy="no-referrer" alt="Camera image unavailable"></div>
     <div class="ctl" id="ctl" style="display:none"><span class="cnt" id="cnt"></span><button class="pp" id="pp" type="button">❚❚</button></div></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="sub">__SUB__</div>
@@ -8492,56 +8527,106 @@ import plotly.graph_objects as go
 
 # (id, tên, RA J2000 h:m:s, Dec J2000 d:m:s)
 _SKY_TARGETS = [
-    ("M31",      "Andromeda Galaxy",             "0:42:44.3", "41:16:09"),
-    ("NGC 253",  "Sculptor Galaxy",              "0:47:33", "-25:17:18"),
-    ("NGC 281",  "Pacman Nebula",                "0:52:59", "56:37:19"),
-    ("M33",      "Triangulum Galaxy",            "1:33:50.9", "30:39:37"),
-    ("M74",      "Phantom Galaxy",               "1:36:42", "15:47:01"),
-    ("NGC 869",  "Double Cluster",               "2:19:00", "57:09:00"),
-    ("IC 1805",  "Heart Nebula",                 "2:32:42", "61:27:00"),
-    ("IC 1848",  "Soul Nebula",                  "2:51:36", "60:26:00"),
-    ("IC 342",   "Hidden Galaxy",                "3:46:48", "68:05:46"),
-    ("M45",      "Pleiades",                     "3:47:24", "24:07:00"),
-    ("NGC 1499", "California Nebula",            "4:03:18", "36:25:00"),
-    ("IC 405",   "Flaming Star Nebula",          "5:16:29", "34:21:00"),
-    ("M1",       "Crab Nebula",                  "5:34:31.9", "22:00:52"),
-    ("M42",      "Orion Nebula",                 "5:35:17.3", "-5:23:28"),
-    ("IC 434",   "Horsehead Nebula",             "5:40:59", "-2:27:30"),
-    ("NGC 2024", "Flame Nebula",                 "5:41:42", "-1:51:00"),
-    ("M35",      "M35 Open Cluster",             "6:09:00", "24:21:00"),
-    ("NGC 2244", "Rosette Nebula",               "6:31:55", "4:56:30"),
-    ("NGC 2264", "Cone & Christmas Tree",        "6:40:58", "9:53:44"),
-    ("IC 2177",  "Seagull Nebula",               "7:04:25", "-10:27:18"),
-    ("M44",      "Beehive Cluster",              "8:40:24", "19:40:00"),
-    ("M81",      "Bode's Galaxy",                "9:55:33.2", "69:03:55"),
-    ("M82",      "Cigar Galaxy",                 "9:55:52", "69:40:47"),
-    ("M97",      "Owl Nebula",                   "11:14:48", "55:01:08"),
-    ("M65",      "Leo Triplet",                  "11:18:56", "13:05:32"),
-    ("M106",     "M106 Galaxy",                  "12:18:58", "47:18:13"),
-    ("NGC 4565", "Needle Galaxy",                "12:36:21", "25:59:15"),
-    ("M104",     "Sombrero Galaxy",              "12:39:59", "-11:37:23"),
-    ("M64",      "Black Eye Galaxy",             "12:56:44", "21:40:58"),
-    ("M63",      "Sunflower Galaxy",             "13:15:49", "42:01:45"),
-    ("M51",      "Whirlpool Galaxy",             "13:29:52.7", "47:11:43"),
-    ("M83",      "Southern Pinwheel",            "13:37:01", "-29:51:56"),
-    ("M3",       "M3 Globular Cluster",          "13:42:11", "28:22:32"),
-    ("M101",     "Pinwheel Galaxy",              "14:03:12.5", "54:20:57"),
-    ("Rho Oph",  "Rho Ophiuchi",                 "16:25:35.1", "-23:26:50"),
-    ("M13",      "Hercules Cluster",             "16:41:41.2", "36:27:37"),
-    ("M20",      "Trifid Nebula",                "18:02:23", "-23:01:48"),
-    ("M8",       "Lagoon Nebula",                "18:03:37", "-24:23:12"),
-    ("M16",      "Eagle Nebula",                 "18:18:48", "-13:49:00"),
-    ("M17",      "Omega Nebula",                 "18:20:47", "-16:10:36"),
-    ("M22",      "M22 Globular Cluster",         "18:36:24", "-23:54:17"),
-    ("M57",      "Ring Nebula",                  "18:53:35.1", "33:01:45"),
-    ("M27",      "Dumbbell Nebula",              "19:59:36.3", "22:43:16"),
-    ("NGC 6888", "Crescent Nebula",              "20:12:07", "38:21:18"),
-    ("NGC 6992", "Veil Nebula",                  "20:56:24", "31:43:00"),
-    ("NGC 7000", "North America Nebula",         "20:58:47", "44:19:48"),
-    ("IC 1396",  "Elephant's Trunk",             "21:39:06", "57:30:00"),
-    ("NGC 7293", "Helix Nebula",                 "22:29:39", "-20:50:14"),
-    ("NGC 7635", "Bubble Nebula",                "23:20:48", "61:12:06"),
-    ("GC",       "Galactic Center (Milky Way)",  "17:45:40.04", "-29:00:28.1"),
+    ("NGC 7822" , "NGC 7822 Cepheus Nebula"       , "0:03:36"     , "68:37:00"),
+    ("M110"     , "Andromeda Satellite (M110)"    , "0:40:22"     , "41:41:07"),
+    ("M31"      , "Andromeda Galaxy"              , "0:42:44.3"   , "41:16:09"),
+    ("NGC 253"  , "Sculptor Galaxy"               , "0:47:33"     , "-25:17:18"),
+    ("NGC 281"  , "Pacman Nebula"                 , "0:52:59"     , "56:37:19"),
+    ("IC 63"    , "Ghost of Cassiopeia"           , "0:59:30"     , "60:54:00"),
+    ("M33"      , "Triangulum Galaxy"             , "1:33:50.9"   , "30:39:37"),
+    ("M74"      , "Phantom Galaxy"                , "1:36:42"     , "15:47:01"),
+    ("M76"      , "Little Dumbbell"               , "1:42:20"     , "51:34:31"),
+    ("NGC 869"  , "Double Cluster"                , "2:19:00"     , "57:09:00"),
+    ("NGC 891"  , "Silver Sliver Galaxy"          , "2:22:33"     , "42:20:57"),
+    ("IC 1805"  , "Heart Nebula"                  , "2:32:42"     , "61:27:00"),
+    ("M34"      , "M34 Open Cluster"              , "2:42:05"     , "42:47:00"),
+    ("M77"      , "Cetus A Galaxy"                , "2:42:41"     , "-0:00:48"),
+    ("IC 1848"  , "Soul Nebula"                   , "2:51:36"     , "60:26:00"),
+    ("NGC 1333" , "NGC 1333 Reflection Nebula"    , "3:29:11"     , "31:25:18"),
+    ("IC 342"   , "Hidden Galaxy"                 , "3:46:48"     , "68:05:46"),
+    ("M45"      , "Pleiades"                      , "3:47:24"     , "24:07:00"),
+    ("NGC 1499" , "California Nebula"             , "4:03:18"     , "36:25:00"),
+    ("IC 405"   , "Flaming Star Nebula"           , "5:16:29"     , "34:21:00"),
+    ("M38"      , "M38 Open Cluster"              , "5:28:42"     , "35:51:18"),
+    ("M1"       , "Crab Nebula"                   , "5:34:31.9"   , "22:00:52"),
+    ("M42"      , "Orion Nebula"                  , "5:35:17.3"   , "-5:23:28"),
+    ("M36"      , "M36 Open Cluster"              , "5:36:18"     , "34:08:24"),
+    ("IC 434"   , "Horsehead Nebula"              , "5:40:59"     , "-2:27:30"),
+    ("NGC 2024" , "Flame Nebula"                  , "5:41:42"     , "-1:51:00"),
+    ("M78"      , "M78 Reflection Nebula"         , "5:46:46"     , "0:00:50"),
+    ("M37"      , "M37 Open Cluster"              , "5:52:18"     , "32:33:12"),
+    ("M35"      , "M35 Open Cluster"              , "6:09:00"     , "24:21:00"),
+    ("NGC 2174" , "Monkey Head Nebula"            , "6:09:40"     , "20:30:00"),
+    ("IC 443"   , "Jellyfish Nebula"              , "6:16:51"     , "22:47:00"),
+    ("NGC 2244" , "Rosette Nebula"                , "6:31:55"     , "4:56:30"),
+    ("NGC 2237" , "Rosette Nebula"                , "6:33:45"     , "4:59:54"),
+    ("NGC 2264" , "Cone & Christmas Tree"         , "6:40:58"     , "9:53:44"),
+    ("M41"      , "M41 Open Cluster"              , "6:46:00"     , "-20:45:00"),
+    ("IC 2177"  , "Seagull Nebula"                , "7:04:25"     , "-10:27:18"),
+    ("NGC 2392" , "Eskimo Nebula"                 , "7:29:10"     , "20:54:42"),
+    ("M47"      , "M47 Open Cluster"              , "7:36:35"     , "-14:29:00"),
+    ("NGC 2403" , "NGC 2403 Galaxy"               , "7:36:51"     , "65:36:09"),
+    ("M46"      , "M46 Open Cluster"              , "7:41:46"     , "-14:48:36"),
+    ("M48"      , "M48 Open Cluster"              , "8:13:43"     , "-5:45:00"),
+    ("M44"      , "Beehive Cluster"               , "8:40:24"     , "19:40:00"),
+    ("M67"      , "M67 Open Cluster"              , "8:51:18"     , "11:48:00"),
+    ("M81"      , "Bode's Galaxy"                 , "9:55:33.2"   , "69:03:55"),
+    ("M82"      , "Cigar Galaxy"                  , "9:55:52"     , "69:40:47"),
+    ("M95"      , "M95 Galaxy"                    , "10:43:58"    , "11:42:14"),
+    ("M96"      , "M96 Galaxy"                    , "10:46:46"    , "11:49:12"),
+    ("M105"     , "M105 Galaxy"                   , "10:47:50"    , "12:34:54"),
+    ("M108"     , "Surfboard Galaxy"              , "11:11:31"    , "55:40:27"),
+    ("M97"      , "Owl Nebula"                    , "11:14:48"    , "55:01:08"),
+    ("M65"      , "Leo Triplet"                   , "11:18:56"    , "13:05:32"),
+    ("M66"      , "M66 Galaxy"                    , "11:20:15"    , "12:59:30"),
+    ("M109"     , "M109 Galaxy"                   , "11:57:36"    , "53:22:28"),
+    ("M99"      , "Coma Pinwheel (M99)"           , "12:18:50"    , "14:24:59"),
+    ("M106"     , "M106 Galaxy"                   , "12:18:58"    , "47:18:13"),
+    ("M100"     , "M100 Galaxy"                   , "12:22:55"    , "15:49:21"),
+    ("M84"      , "M84 Galaxy"                    , "12:25:04"    , "12:53:13"),
+    ("M87"      , "Virgo A (M87)"                 , "12:30:49"    , "12:23:28"),
+    ("NGC 4565" , "Needle Galaxy"                 , "12:36:21"    , "25:59:15"),
+    ("M104"     , "Sombrero Galaxy"               , "12:39:59"    , "-11:37:23"),
+    ("M94"      , "Croc's Eye (M94)"              , "12:50:53"    , "41:07:14"),
+    ("M64"      , "Black Eye Galaxy"              , "12:56:44"    , "21:40:58"),
+    ("M63"      , "Sunflower Galaxy"              , "13:15:49"    , "42:01:45"),
+    ("NGC 5139" , "Omega Centauri"                , "13:26:46"    , "-47:28:37"),
+    ("M51"      , "Whirlpool Galaxy"              , "13:29:52.7"  , "47:11:43"),
+    ("M83"      , "Southern Pinwheel"             , "13:37:01"    , "-29:51:56"),
+    ("M3"       , "M3 Globular Cluster"           , "13:42:11"    , "28:22:32"),
+    ("M101"     , "Pinwheel Galaxy"               , "14:03:12.5"  , "54:20:57"),
+    ("M5"       , "M5 Globular Cluster"           , "15:18:34"    , "2:04:58"),
+    ("M4"       , "M4 Globular Cluster"           , "16:23:35"    , "-26:31:33"),
+    ("Rho Oph"  , "Rho Ophiuchi"                  , "16:25:35.1"  , "-23:26:50"),
+    ("M13"      , "Hercules Cluster"              , "16:41:41.2"  , "36:27:37"),
+    ("M10"      , "M10 Globular Cluster"          , "16:57:09"    , "-4:05:58"),
+    ("M92"      , "M92 Globular Cluster"          , "17:17:07"    , "43:08:10"),
+    ("M6"       , "Butterfly Cluster (M6)"        , "17:40:20"    , "-32:15:00"),
+    ("M7"       , "Ptolemy Cluster (M7)"          , "17:53:51"    , "-34:47:36"),
+    ("M20"      , "Trifid Nebula"                 , "18:02:23"    , "-23:01:48"),
+    ("M8"       , "Lagoon Nebula"                 , "18:03:37"    , "-24:23:12"),
+    ("M24"      , "Sagittarius Star Cloud"        , "18:16:54"    , "-18:33:00"),
+    ("M16"      , "Eagle Nebula"                  , "18:18:48"    , "-13:49:00"),
+    ("M17"      , "Omega Nebula"                  , "18:20:47"    , "-16:10:36"),
+    ("M22"      , "M22 Globular Cluster"          , "18:36:24"    , "-23:54:17"),
+    ("M11"      , "Wild Duck Cluster"             , "18:51:05"    , "-6:16:12"),
+    ("M57"      , "Ring Nebula"                   , "18:53:35.1"  , "33:01:45"),
+    ("M27"      , "Dumbbell Nebula"               , "19:59:36.3"  , "22:43:16"),
+    ("NGC 6888" , "Crescent Nebula"               , "20:12:07"    , "38:21:18"),
+    ("NGC 6946" , "Fireworks Galaxy"              , "20:34:52"    , "60:09:14"),
+    ("NGC 6960" , "Western Veil Nebula"           , "20:45:42"    , "30:43:00"),
+    ("NGC 6992" , "Veil Nebula"                   , "20:56:24"    , "31:43:00"),
+    ("NGC 7000" , "North America Nebula"          , "20:58:47"    , "44:19:48"),
+    ("M15"      , "M15 Globular Cluster"          , "21:29:58"    , "12:10:01"),
+    ("M39"      , "M39 Open Cluster"              , "21:31:48"    , "48:26:00"),
+    ("M2"       , "M2 Globular Cluster"           , "21:33:27"    , "-0:49:24"),
+    ("IC 1396"  , "Elephant's Trunk"              , "21:39:06"    , "57:30:00"),
+    ("NGC 7293" , "Helix Nebula"                  , "22:29:39"    , "-20:50:14"),
+    ("NGC 7331" , "Deer Lick Galaxy"              , "22:37:04"    , "34:24:56"),
+    ("NGC 7380" , "Wizard Nebula"                 , "22:47:21"    , "58:06:00"),
+    ("NGC 7635" , "Bubble Nebula"                 , "23:20:48"    , "61:12:06"),
+    ("M52"      , "M52 Open Cluster"              , "23:24:48"    , "61:35:36"),
+    ("GC"       , "Galactic Center (Milky Way)"   , "17:45:40.04" , "-29:00:28.1"),
 ]
 _SKY_COLORS = ["#a78bfa", "#34d399", "#f472b6", "#60a5fa", "#fb923c", "#f87171", "#2dd4bf", "#c084fc"]
 
