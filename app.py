@@ -5147,6 +5147,16 @@ _SearchControl(loc_list=_loc_js_list, alias_dict=_kanji_alias_js,
                has_results=bool(st.session_state._scan_result is not None or st.session_state.get("_ai_rings"))).add_to(m)
 
 # ── CSS cho tooltip (hover) ────────────────────────────────────────────────────
+m.get_root().html.add_child(folium.Element("""<script>
+/* iframe được kéo cao hơn lúc khởi tạo (575→600px) → báo Leaflet đo lại kích thước để tile phủ kín, hết dải trắng */
+(function(){
+  function fix(){
+    try{ for (var k in window){ var o = window[k]; if (o && typeof L !== 'undefined' && o instanceof L.Map) o.invalidateSize(false); } }catch(e){}
+  }
+  [0,200,600,1500,3000].forEach(function(t){ setTimeout(fix,t); });
+  window.addEventListener('load', fix); window.addEventListener('resize', fix);
+})();
+</script>"""))
 m.get_root().html.add_child(folium.Element("""
 <style>
 .leaflet-tooltip {
