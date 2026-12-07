@@ -3552,7 +3552,7 @@ st.markdown(
         padding-right: 8px !important;
         color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important; caret-color: #f8fafc !important;
     }
-    div[data-testid="stChatInput"] textarea::placeholder { color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important; opacity: 1 !important; }
+    div[data-testid="stChatInput"] textarea::placeholder { color: #fde68a !important; -webkit-text-fill-color: #fde68a !important; opacity: 1 !important; }
     div[class*="st-key-astro_ai_answer_box"] p,
     div[class*="st-key-astro_ai_answer_box"] li,
     div[class*="st-key-astro_ai_answer_box"] strong,
@@ -3568,7 +3568,7 @@ st.markdown(
     div[class*="st-key-astro_ai_answer_box"] code { color: #fde68a !important; background: rgba(148,163,184,.16) !important; }
     div[data-testid="stChatInput"] > div {
         border-radius: 12px !important;
-        border: 1px solid rgba(148,163,184,.28) !important;
+        border: 1.5px solid rgba(251,191,36,.85) !important;
         transition: border-color .2s ease, box-shadow .2s ease;
     }
     div[data-testid="stChatInput"] > div:focus-within {
@@ -8726,7 +8726,7 @@ def _sun_img_b64():
 _sky_fragment = st.fragment(run_every="5m") if hasattr(st, "fragment") else (lambda f: f)
 
 @_sky_fragment
-def _sky_chart(lat, lon, utc_off_h):
+def _sky_chart(lat, lon, utc_off_h, moon_date):
     """Biểu đồ độ cao theo THỜI GIAN THỰC. Dữ liệu 72h [now−24h, now+48h]; khung nhìn mặc định 12h [now−3h, now+9h].
     Kéo chuột / vuốt tay sang trái-phải để xem thời điểm khác. Chạy lại mỗi 5 phút: nếu chưa kéo thì khung tự trượt theo
     giờ thực, nếu đã kéo (uirevision) thì giữ nguyên vị trí đang xem. Icon Sun/Moon luôn nằm ở vạch "now"."""
@@ -8737,7 +8737,7 @@ def _sky_chart(lat, lon, utc_off_h):
     data_t0 = now_local - timedelta(hours=24)
     data_h = 72
     view_a, view_b = now_local - timedelta(hours=3), now_local + timedelta(hours=9)
-    moon_b64 = _moon_img_b64(now_local, ring=True, halo=True)
+    moon_b64 = _moon_img_b64(moon_date, ring=True, halo=True)   # pha trăng = đêm đang chọn (giống khung MOON PHASE)
 
     ids = [x[0] for x in _SKY_TARGETS]
     names = {x[0]: x[1] for x in _SKY_TARGETS}
@@ -8832,7 +8832,7 @@ st.markdown("""<style>
 .js-plotly-plot .nsewdrag, .js-plotly-plot .drag, .js-plotly-plot .cursor-move { cursor: grab !important; }
 .js-plotly-plot .nsewdrag:active, .js-plotly-plot .drag:active { cursor: grabbing !important; }
 </style>""", unsafe_allow_html=True)
-_sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h))
+_sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h), target_date)
 
 # Legend note
 
