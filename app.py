@@ -1834,11 +1834,13 @@ def _start_wx_warmup():
     import threading
     store = _wx_prefetch_store()                       # lấy ở main thread, truyền vào thread nền
     _sum = _wx_sum_store()
+    if store.get("_wt"):
+        return store["_wt"]
     coords = list(dict.fromkeys(tuple(c[:2]) for c in LOCATION_DATABASE.values()))
     def _run():
         import time as _t
         from concurrent.futures import ThreadPoolExecutor
-        _t.sleep(15)
+        _t.sleep(2)
         while True:
             now = _t.time()
             todo = [c for c in coords if now - store["at"].get(c, 0) > 3000]
@@ -1866,6 +1868,7 @@ def _start_wx_warmup():
     except Exception:
         pass
     th.start()
+    store["_wt"] = th
     return th
 
 _start_wx_warmup()
@@ -4782,8 +4785,8 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       var dropdown = L.DomUtil.create('div', 'astro-search-list', wrapper);
       dropdown.style.cssText = (
         'position:absolute;top:40px;left:6px;z-index:9999;width:200px;max-width:calc(100vw - 24px);padding:5px 5px 1px;'
-        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
-        + 'border-radius:16px;-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
+        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.03);border:1px solid rgba(255,255,255,0.09);'
+        + 'border-radius:16px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);'
         + 'box-shadow:0 10px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);'
         + 'max-height:400px;overflow-y:auto;overscroll-behavior:contain;display:none;'
       );
@@ -4794,18 +4797,18 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       panel.style.cssText = (
         'display:none;margin:6px 0 0 6px;width:200px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
         + 'padding:5px 5px 1px;border-radius:14px;font-family:Inter,system-ui,-apple-system,sans-serif;'
-        + 'background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
-        + '-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
+        + 'background:rgba(15,23,42,0.03);border:1px solid rgba(255,255,255,0.09);'
+        + '-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);'
         + 'box-shadow:0 10px 34px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.18);'
       );
       var _panelOpen = false, _openReg = {}, _groups = null;
       var _TINT = {
-        clear:  'linear-gradient(135deg,rgba(49,46,129,.20),rgba(30,64,175,.10))',
-        partly: 'linear-gradient(135deg,rgba(51,65,99,.18),rgba(71,85,105,.10))',
-        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.16),rgba(100,116,139,.10))',
-        rain:   'linear-gradient(135deg,rgba(23,52,89,.22),rgba(37,99,135,.12))',
-        snow:   'linear-gradient(135deg,rgba(56,86,120,.20),rgba(125,160,190,.10))',
-        none:   'linear-gradient(135deg,rgba(30,41,59,.14),rgba(51,65,85,.08))'
+        clear:  'linear-gradient(135deg,rgba(49,46,129,.10),rgba(30,64,175,.05))',
+        partly: 'linear-gradient(135deg,rgba(51,65,99,.09),rgba(71,85,105,.05))',
+        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.08),rgba(100,116,139,.05))',
+        rain:   'linear-gradient(135deg,rgba(23,52,89,.12),rgba(37,99,135,.06))',
+        snow:   'linear-gradient(135deg,rgba(56,86,120,.10),rgba(125,160,190,.05))',
+        none:   'linear-gradient(135deg,rgba(30,41,59,.06),rgba(51,65,85,.04))'
       };
       function _sizePanel(){
         var h = map.getSize().y - row.offsetHeight - 22;
@@ -4830,6 +4833,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         var s = a.split('').filter(function(c){ return c.charCodeAt(0) < 128; }).join('').replace(/[ ]*,[ ]*[^,]*$/, '').replace(/[ ]+/g, ' ').trim();
         return s || a;
       }
+      function _prefOf(it){ var p = it.name.split(',').pop().trim(); return /^[ -~]+$/.test(p) ? p : ''; }
       function _wxOf(it){
         try { var w = window.parent.__astroWx; return w ? w[it.lat.toFixed(4) + ',' + it.lon.toFixed(4)] : null; } catch (e) { return null; }
       }
@@ -4851,14 +4855,15 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         b.style.cssText = (
           'display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 2px;padding:2px 7px;'
           + 'text-align:left;cursor:pointer;border-radius:9px;color:#f8fafc;font:inherit;'
-          + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.10)') + ';'
+          + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.07)') + ';'
           + '-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
         );
-        var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
+        var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:0;min-width:0;';
         var n = document.createElement('span'); n.textContent = e.name;
-        n.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        n.style.cssText = 'font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         b.title = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
         l.appendChild(n);
+        if (e.pref) { var s2 = document.createElement('span'); s2.textContent = e.pref; s2.style.cssText = 'font-size:8.5px;line-height:1.1;color:#b6c2d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'; l.appendChild(s2); }
         var r = document.createElement('span'); r.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         var ic = document.createElement('span'); ic.style.cssText = 'display:flex;'; ic.innerHTML = _ico(cond);
         r.appendChild(ic);
@@ -4866,6 +4871,14 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         b.appendChild(l); b.appendChild(r);
         L.DomEvent.on(b, 'click', function(){ _selectItem(e.it); });
         return b;
+      }
+      function _regCond(list){
+        var n = 0, cl = 0, rn = 0, sn = 0;
+        list.forEach(function(e){ var w = _wxOf(e.it); if (!w) return; n++; cl += w[1]; if (w[2] === 'rain') rn++; if (w[2] === 'snow') sn++; });
+        if (!n) return 'none';
+        if (sn / n >= 0.3) return 'snow';
+        if (rn / n >= 0.3) return 'rain';
+        cl /= n; return cl <= 25 ? 'clear' : cl <= 65 ? 'partly' : 'cloudy';
       }
       function _buildPanel(){
         panel.innerHTML = '';
@@ -4876,14 +4889,15 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           var h = document.createElement('button'); h.type = 'button';
           h.setAttribute('aria-expanded', open ? 'true' : 'false');
           h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 2px;padding:3px 8px;text-align:left;cursor:pointer;'
-            + 'border-radius:11px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);'
+            + 'border-radius:11px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);'
             + 'box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);');
           h.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
             + (open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>') + '</svg>';
           var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:11.5px;font-weight:700;';
+          var rc = _regCond(list); var ri = document.createElement('span'); ri.style.cssText = 'display:flex;'; ri.innerHTML = _ico(rc);
           var ct = document.createElement('span'); ct.textContent = list.length;
           ct.style.cssText = 'font-size:9.5px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.16);border-radius:999px;padding:0 6px;';
-          h.appendChild(nm); h.appendChild(ct);
+          h.appendChild(nm); h.appendChild(ri); h.appendChild(ct);
           L.DomEvent.on(h, 'click', function(ev){ L.DomEvent.stop(ev); _openReg[rk] = !_openReg[rk]; var st0 = panel.scrollTop; setTimeout(function(){ _buildPanel(); panel.scrollTop = st0; }, 0); });
           panel.appendChild(h);
           if (open) {
@@ -4920,9 +4934,9 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       function _selectItem(item) {
         _closePanel();
-        inp.value = item.name;
+        inp.value = '';
         dropdown.style.display = 'none';
-        clr.style.display = 'inline';
+        clr.style.display = 'none';
         map.setView([item.lat, item.lon], 11, {animate:true, duration:0.8});
         // Fly Windy to same location
         if (typeof window.flyWindy === 'function') {
@@ -4962,7 +4976,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;';
         hdr.textContent = isTopList ? 'All locations (' + _DB.length + ')' : 'Results';
         results.slice(0, isTopList ? _DB.length : 30).forEach(function(item, i) {
-          var el = _mkRow({it: item, name: _cleanName(item.name), pref: ''});
+          var el = _mkRow({it: item, name: _cleanName(item.name), pref: _prefOf(item)});
           dropdown.appendChild(el);
           _items.push(el);
           L.DomEvent.on(el, 'mouseover', function(){ _highlight(i); });
@@ -9103,9 +9117,22 @@ if "_th_render" in globals():
     _th_render()
 
 # ── Thời tiết đêm nay của mọi địa điểm → menu vùng miền trên map (qua cầu nối parent.__astroWx) ──
+# Dữ liệu được tải nền ngay khi mở web; fragment này đẩy thêm kết quả mới sang menu mỗi vài giây cho tới khi đủ.
+def _wx_bridge_emit():
+    try:
+        _d = dict(list(_wx_sum_store().items()))
+    except Exception:
+        _d = {}
+    if len(_d) == st.session_state.get("_wx_n", -1):
+        return
+    st.session_state["_wx_n"] = len(_d)
+    _payload = _json_sel.dumps(_d, separators=(",", ":"))
+    _mkw_comp.html("<script>(function(){try{var P=window.parent;P.__astroWx=" + _payload
+                   + ";P.dispatchEvent(new P.CustomEvent('astro-wx'));}catch(e){}})();</script>", height=0)
+
+st.session_state["_wx_n"] = -1
 try:
-    _wx_payload = _json_sel.dumps(dict(list(_wx_sum_store().items())), separators=(",", ":"))
+    _wx_frag = st.fragment(run_every=4)(_wx_bridge_emit)
 except Exception:
-    _wx_payload = "{}"
-_mkw_comp.html("<script>(function(){try{var P=window.parent;P.__astroWx=" + _wx_payload
-               + ";P.dispatchEvent(new P.CustomEvent('astro-wx'));}catch(e){}})();</script>", height=0)
+    _wx_frag = _wx_bridge_emit
+_wx_frag()
