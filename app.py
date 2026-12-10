@@ -436,7 +436,7 @@ div[data-testid="stDialog"] [role="dialog"] h2, div[data-testid="stDialog"] [rol
 div[data-testid="stDialog"] [role="dialog"] [data-testid="stCaptionContainer"] { color: #94a3b8 !important; }
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(255,255,255,.06) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.18) !important; }
 .st-key-moon_wrap { position: relative; }
-.st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; inset: 0 50% 0 0 !important; margin: 0 !important; width: auto !important; z-index: 3; }
+.st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) button { width: 100% !important; height: 100% !important; min-height: 0 !important; opacity: 0; cursor: pointer; }
 /* ảnh st.image (GPV…): bỏ nút phóng to toàn màn hình ở góc trên phải */
@@ -658,13 +658,13 @@ def _moon_calendar_body():
     _c1, _c2, _c3 = st.columns([1, 3, 1])
     _c1.button("◀", key="_moon_prev", on_click=_mv, args=(-1,), use_container_width=True)
     _c3.button("▶", key="_moon_next", on_click=_mv, args=(1,), use_container_width=True)
-    _c2.markdown(f"<div style='text-align:center;font-size:20px;font-weight:700;color:#f1f5f9;padding-top:4px'>"
+    _c2.markdown(f"<div style='text-align:center;font-size:15px;font-weight:700;color:#f1f5f9;padding-top:6px'>"
                  f"{_cal.month_name[_m]} {_y}</div>", unsafe_allow_html=True)
     _today = datetime.now(timezone(timedelta(hours=9))).date()
     _sel = (target_date.year, target_date.month, target_date.day)
     _TAGS = ["New", "1st Q", "Full", "Last Q"]
     _grid = "display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;"
-    _parts = [f'<div style="{_grid}text-align:center;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.05em;margin:6px 0 4px">'
+    _parts = [f'<div style="{_grid}text-align:center;font-size:9.5px;font-weight:700;color:#94a3b8;letter-spacing:.05em;margin:2px 0 3px">'
               + "".join(f"<span>{w}</span>" for w in ("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")) + "</div>",
               f'<div style="{_grid}">']
     for _wk in _cal.Calendar(firstweekday=6).monthdayscalendar(_y, _m):
@@ -686,19 +686,18 @@ def _moon_calendar_body():
             _bg = "rgba(251,191,36,.14)" if _is_sel else "rgba(255,255,255,.04)"
             _nc = "#fcd34d" if _is_sel else "#e2e8f0"
             _parts.append(
-                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;border-radius:12px;'
-                f'border:1.5px solid {_bd};background:{_bg};min-height:80px">'
-                f'<span style="font-size:12px;font-weight:700;color:{_nc}">{_dd}</span>'
-                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="34" height="34" alt="" style="display:block">'
-                f'<span style="font-size:11px;color:#cbd5e1">{_il:.0f}%</span>'
-                f'<span style="font-size:10px;font-weight:700;color:#fbbf24;min-height:12px">{_tag}</span></div>')
-    _parts.append("</div><div style='height:14px'></div>")
+                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 0 2px;border-radius:9px;'
+                f'border:1.5px solid {_bd};background:{_bg};min-height:50px">'
+                f'<span style="font-size:10px;font-weight:700;color:{_nc}">{_dd}</span>'
+                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="24" height="24" alt="" style="display:block">'
+                f'<span style="font-size:8.5px;color:#94a3b8">{_il:.0f}%</span>'
+                f'<span style="font-size:8px;font-weight:700;color:#fbbf24;min-height:10px">{_tag}</span></div>')
+    _parts.append("</div>")
     st.markdown("".join(_parts), unsafe_allow_html=True)
-    st.caption("Illumination at midnight (JST) of each night. Amber frame = the night you are viewing.")
 
 if _moon_dlg:
     try:
-        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar", width="large")(_moon_calendar_body)
+        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar", width="small")(_moon_calendar_body)
     except TypeError:
         _moon_calendar_dialog = _moon_dlg_deco("Moon calendar")(_moon_calendar_body)
 
@@ -4777,30 +4776,31 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       // ── Dropdown ───────────────────────────────────────────────────────────
       var dropdown = L.DomUtil.create('div', 'astro-search-list', wrapper);
       dropdown.style.cssText = (
-        'position:absolute;top:36px;left:0;z-index:9999;'
-        + 'background:rgba(15,23,42,0.97);border:1px solid #334155;'
-        + 'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.7);'
-        + 'max-height:400px;overflow-y:auto;min-width:260px;display:none;'
+        'position:absolute;top:40px;left:6px;z-index:9999;width:260px;max-width:calc(100vw - 24px);padding:6px 6px 2px;'
+        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.30);border:1px solid rgba(255,255,255,0.14);'
+        + 'border-radius:16px;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);'
+        + 'box-shadow:0 10px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);'
+        + 'max-height:400px;overflow-y:auto;overscroll-behavior:contain;display:none;'
       );
 
 
       // ── Menu vùng miền → địa điểm (nút ☰ bật/tắt, mặc định ẩn) ───────────────────────
       var panel = L.DomUtil.create('div', 'astro-menu-panel', wrapper);
       panel.style.cssText = (
-        'display:none;margin:6px 0 0 6px;width:300px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
-        + 'padding:8px 8px 2px;border-radius:18px;font-family:Inter,system-ui,-apple-system,sans-serif;'
-        + 'background:rgba(15,23,42,0.50);border:1px solid rgba(255,255,255,0.20);'
+        'display:none;margin:6px 0 0 6px;width:260px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
+        + 'padding:6px 6px 2px;border-radius:16px;font-family:Inter,system-ui,-apple-system,sans-serif;'
+        + 'background:rgba(15,23,42,0.30);border:1px solid rgba(255,255,255,0.14);'
         + '-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);'
         + 'box-shadow:0 10px 34px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.18);'
       );
       var _panelOpen = false, _openReg = {}, _groups = null;
       var _TINT = {
-        clear:  'linear-gradient(135deg,rgba(49,46,129,.62),rgba(30,64,175,.38))',
-        partly: 'linear-gradient(135deg,rgba(51,65,99,.58),rgba(71,85,105,.40))',
-        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.55),rgba(100,116,139,.36))',
-        rain:   'linear-gradient(135deg,rgba(23,52,89,.66),rgba(37,99,135,.40))',
-        snow:   'linear-gradient(135deg,rgba(56,86,120,.62),rgba(125,160,190,.34))',
-        none:   'linear-gradient(135deg,rgba(30,41,59,.55),rgba(51,65,85,.35))'
+        clear:  'linear-gradient(135deg,rgba(49,46,129,.34),rgba(30,64,175,.20))',
+        partly: 'linear-gradient(135deg,rgba(51,65,99,.32),rgba(71,85,105,.22))',
+        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.30),rgba(100,116,139,.20))',
+        rain:   'linear-gradient(135deg,rgba(23,52,89,.38),rgba(37,99,135,.22))',
+        snow:   'linear-gradient(135deg,rgba(56,86,120,.34),rgba(125,160,190,.20))',
+        none:   'linear-gradient(135deg,rgba(30,41,59,.30),rgba(51,65,85,.20))'
       };
       function _sizePanel(){
         var h = map.getSize().y - row.offsetHeight - 22;
@@ -4808,7 +4808,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         dropdown.style.maxHeight = Math.max(140, h) + 'px';
       }
       function _ico(c){
-        var S = 'width="28" height="28" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+        var S = 'width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
         var CL = 'M17.5 19H7a4 4 0 01-.6-7.96A5.5 5.5 0 0117 9.5a4.75 4.75 0 01.5 9.5z';
         var MO = 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z';
         var moon = function(tf){ return '<path d="'+MO+'"'+(tf?' transform="'+tf+'"':'')+' stroke="#fde68a" fill="rgba(253,230,138,.28)"/>'; };
@@ -4844,21 +4844,20 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         var sel = (e.it.lat.toFixed(4) + ',' + e.it.lon.toFixed(4)) === _selKey();
         var b = document.createElement('button'); b.type = 'button';
         b.style.cssText = (
-          'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 6px;padding:8px 12px;'
-          + 'text-align:left;cursor:pointer;border-radius:14px;color:#f8fafc;font:inherit;'
-          + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.16)') + ';'
-          + '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);'
+          'display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin:0 0 3px;padding:4px 9px;'
+          + 'text-align:left;cursor:pointer;border-radius:11px;color:#f8fafc;font:inherit;'
+          + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.10)') + ';'
+          + '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
         );
         var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
         var n = document.createElement('span'); n.textContent = e.name;
-        n.style.cssText = 'font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        var s = document.createElement('span'); s.textContent = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
-        s.style.cssText = 'font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        l.appendChild(n); l.appendChild(s);
+        n.style.cssText = 'font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        b.title = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
+        l.appendChild(n);
         var r = document.createElement('span'); r.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         var ic = document.createElement('span'); ic.style.cssText = 'display:flex;'; ic.innerHTML = _ico(cond);
         r.appendChild(ic);
-        if (w) { var t = document.createElement('span'); t.textContent = w[0] + '°'; t.style.cssText = 'font-size:20px;font-weight:300;min-width:34px;text-align:right;'; r.appendChild(t); }
+        if (w) { var t = document.createElement('span'); t.textContent = w[0] + '°'; t.style.cssText = 'font-size:14px;font-weight:300;min-width:26px;text-align:right;'; r.appendChild(t); }
         b.appendChild(l); b.appendChild(r);
         L.DomEvent.on(b, 'click', function(){ _selectItem(e.it); });
         return b;
@@ -4871,19 +4870,19 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           var open = !!_openReg[rk];
           var h = document.createElement('button'); h.type = 'button';
           h.setAttribute('aria-expanded', open ? 'true' : 'false');
-          h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px;padding:9px 12px;text-align:left;cursor:pointer;'
-            + 'border-radius:13px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.14);'
+          h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 4px;padding:6px 10px;text-align:left;cursor:pointer;'
+            + 'border-radius:11px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);'
             + 'box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);');
-          h.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
+          h.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
             + (open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>') + '</svg>';
-          var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:14.5px;font-weight:700;';
+          var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:12.5px;font-weight:700;';
           var ct = document.createElement('span'); ct.textContent = list.length;
-          ct.style.cssText = 'font-size:12px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.18);border-radius:999px;padding:2px 9px;';
+          ct.style.cssText = 'font-size:10.5px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.16);border-radius:999px;padding:1px 7px;';
           h.appendChild(nm); h.appendChild(ct);
           L.DomEvent.on(h, 'click', function(ev){ L.DomEvent.stop(ev); _openReg[rk] = !_openReg[rk]; var st0 = panel.scrollTop; setTimeout(function(){ _buildPanel(); panel.scrollTop = st0; }, 0); });
           panel.appendChild(h);
           if (open) {
-            var box = document.createElement('div'); box.style.cssText = 'padding-left:6px;';
+            var box = document.createElement('div'); box.style.cssText = 'padding-left:4px;';
             list.forEach(function(e){ box.appendChild(_mkRow(e)); });
             panel.appendChild(box);
           }
@@ -4954,23 +4953,13 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         }
         // Header label
         var hdr = L.DomUtil.create('div', '', dropdown);
-        hdr.style.cssText = 'padding:5px 14px 3px;font-size:10px;color:#475569;'
-          + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;'
-          + 'border-bottom:1px solid rgba(51,65,85,0.5);';
+        hdr.style.cssText = 'padding:2px 6px 4px;font-size:9.5px;color:#cbd5e1;opacity:.7;'
+          + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;';
         hdr.textContent = isTopList ? 'All locations (' + _DB.length + ')' : 'Results';
         results.slice(0, isTopList ? _DB.length : 30).forEach(function(item, i) {
-          var el = L.DomUtil.create('div', '', dropdown);
-          el.style.cssText = (
-            'padding:7px 14px;cursor:pointer;font-size:12px;'
-            + 'color:#cbd5e1;border-bottom:1px solid rgba(51,65,85,0.4);'
-            + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
-          );
-          el.title = item.name;
-          // Strip number prefix for display
-          var cleanName = item.name.replace(/^\d+\.\s*/, '');
-          el.textContent = cleanName;
+          var el = _mkRow({it: item, name: _cleanName(item.name), pref: ''});
+          dropdown.appendChild(el);
           _items.push(el);
-          L.DomEvent.on(el, 'click', function(){ _selectItem(item); });
           L.DomEvent.on(el, 'mouseover', function(){ _highlight(i); });
         });
         dropdown.style.display = 'block';
@@ -5429,6 +5418,8 @@ m.get_root().html.add_child(folium.Element("""
 /* ô Search + menu: sát mép trên-trái của map; nút +/− sát mép trên-phải */
 .leaflet-top.leaflet-left .leaflet-control { margin: 0 !important; }
 .leaflet-top.leaflet-right .leaflet-control { margin: 6px 6px 0 0 !important; }
+.astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
+.astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
 .leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
 .leaflet-control-zoom a { background: rgba(15,23,42,0.58) !important; color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -5441,7 +5432,7 @@ html, body { height: 100% !important; }
     /* popup ảnh + info: thu còn ~55% (cả chữ) */
     .leaflet-tooltip { padding: 3px !important; }
     .leaflet-tooltip > div { zoom: 0.55; }
-    .astro-menu-panel { zoom: 0.8; }
+    .astro-menu-panel, .astro-search-list { zoom: 0.85; }
     /* sát mép trái / trên */
     .leaflet-top.leaflet-right .leaflet-control { margin: 3px 3px 0 0 !important; }
     /* nút + − nhỏ, mờ */
@@ -6889,7 +6880,7 @@ with col_right:
     <div class="metric-card">
         <div style="display:flex;gap:10px;">
             <div style="flex:1;">
-                <span style="color:#94a3b8;font-size:13px;font-weight:bold;">🌙 MOON PHASE</span>{'<span style="float:right;color:#fcd34d;font-size:11px;font-weight:600;">Calendar ›</span>' if _moon_dlg else ''}
+                <span style="color:#94a3b8;font-size:13px;font-weight:bold;">🌙 MOON PHASE</span>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
                     <img src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
                     <span style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
