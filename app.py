@@ -1873,6 +1873,71 @@ def _start_wx_warmup():
 
 _start_wx_warmup()
 
+@st.cache_resource
+def _start_wx_quick_summary():
+    """Tải NHANH tóm tắt thời tiết đêm nay cho toàn bộ địa điểm (gộp nhiều tọa độ / 1 request) → icon menu hiện đủ sau vài giây."""
+    import threading
+    _sum = _wx_sum_store()
+    coords = list(dict.fromkeys(tuple(c[:2]) for c in LOCATION_DATABASE.values()))
+    def _one(obj):
+        try:
+            h = obj.get("hourly") or {}
+            times = h.get("time") or []
+            off = int(obj.get("utc_offset_seconds") or 0)
+            now_loc = datetime.utcnow() + timedelta(seconds=off)
+            base = now_loc - timedelta(days=1) if now_loc.hour < 6 else now_loc
+            d0, d1 = base.strftime("%Y-%m-%d"), (base + timedelta(days=1)).strftime("%Y-%m-%d")
+            pos = {t: i for i, t in enumerate(times)}
+            slots = [f"{d0}T{k:02d}:00" for k in range(18, 24)] + [f"{d1}T{k:02d}:00" for k in range(0, 7)]
+            idx = [pos[x] for x in slots if x in pos]
+            if not idx:
+                return None
+            cl = [h["cloud_cover"][i] for i in idx if h["cloud_cover"][i] is not None]
+            pr = sum((h["precipitation"][i] or 0) for i in idx)
+            tp = h["temperature_2m"][idx[min(3, len(idx) - 1)]]
+            if not cl or tp is None:
+                return None
+            cloud = sum(cl) / len(cl)
+            cond = ("snow" if (pr >= 0.3 and tp <= 1.5) else "rain" if pr >= 0.3 else
+                    "clear" if cloud <= 25 else "partly" if cloud <= 65 else "cloudy")
+            return [int(round(tp)), int(round(cloud)), cond]
+        except Exception:
+            return None
+    def _run():
+        import time as _t
+        while True:
+            for i in range(0, len(coords), 40):
+                chunk = coords[i:i + 40]
+                url = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(f"{c[0]}" for c in chunk)
+                       + "&longitude=" + ",".join(f"{c[1]}" for c in chunk)
+                       + "&hourly=temperature_2m,cloud_cover,precipitation&forecast_days=3&timezone=auto")
+                for attempt in range(3):
+                    try:
+                        r = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0 (AstroMapPro/7.0)"})
+                        if r.status_code != 200:
+                            _t.sleep(2 + attempt * 3)
+                            continue
+                        js = r.json()
+                        objs = js if isinstance(js, list) else [js]
+                        for c, o in zip(chunk, objs):
+                            sm = _one(o)
+                            if sm:
+                                _sum[f"{c[0]:.4f},{c[1]:.4f}"] = sm
+                        break
+                    except Exception:
+                        _t.sleep(2 + attempt * 3)
+            _t.sleep(1800)
+    th = threading.Thread(target=_run, daemon=True, name="wx-quick")
+    try:
+        from streamlit.runtime.scriptrunner import add_script_run_ctx
+        add_script_run_ctx(th)
+    except Exception:
+        pass
+    th.start()
+    return th
+
+_start_wx_quick_summary()
+
 def get_val(hourly, field, idx, prefer_jma=True):
     """
     Extract a single numeric value for a field at index idx.
@@ -3842,6 +3907,10 @@ _COMBINED_CTRL_TEMPLATE = Template("""
   function _lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch(e){} }
 
   var _windyOverlay = _lsGet('astro_windy_overlay', 'rain');
+  try {   // overlay Windy mặc định đổi theo ngày: Rain ↔ Clouds (user chọn tay trong ngày thì giữ)
+    var _dd = new Date(), _dn = Math.floor(Date.UTC(_dd.getFullYear(), _dd.getMonth(), _dd.getDate()) / 86400000);
+    if (_lsGet('astro_windy_overlay_day', '') !== String(_dn)) { _windyOverlay = ['rain', 'clouds'][_dn % 2]; _lsSet('astro_windy_overlay', _windyOverlay); _lsSet('astro_windy_overlay_day', _dn); }
+  } catch (e) {}
   function _buildWindySrc(lat, lon, zoom) {
     var latStr = parseFloat(lat).toFixed(4);
     var lonStr = parseFloat(lon).toFixed(4);
@@ -3925,7 +3994,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var infoRow = L.DomUtil.create('div', '', col);
       infoRow.style.cssText = (
         'order:3;display:flex;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid #334155;'
         + 'border-radius:8px;padding:3px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -4004,7 +4073,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Row 2: Windy | Satellite | Himawari ─────────────────────────────────
       var tileRow = L.DomUtil.create('div', 'astro-tabs', col);
       tileRow.style.cssText = (
-        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);'
+        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);'
         + 'border:1px solid #334155;border-radius:8px;padding:5px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -4072,7 +4141,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var himRow = L.DomUtil.create('div', '', col);
       himRow.style.cssText = (
         'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid #334155;'
         + 'border-radius:8px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
       var himPlay = L.DomUtil.create('button', '', himRow);
@@ -4470,7 +4539,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         if (windyRow) windyRow.style.display = (mode === 'windy') ? 'flex' : 'none';
         _lsSet(LS_TILE, mode);
         Object.keys(btns).forEach(function(k){
-          btns[k].style.background = (k === mode) ? '#3b82f6' : 'transparent';
+          btns[k].style.background = (k === mode) ? 'rgba(59,130,246,0.55)' : 'transparent';
           btns[k].style.color      = (k === mode) ? '#ffffff' : '#94a3b8';
         });
       }
@@ -4491,7 +4560,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Windy: chọn layer ngay trên app (vì nền Windy không nhận chuột nữa) ──────
       var windyRow = L.DomUtil.create('div', '', col);
       windyRow.style.cssText = 'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
+        + 'background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
       var wLbl = L.DomUtil.create('span', '', windyRow);
       wLbl.textContent = 'Windy layer';
@@ -4499,7 +4568,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
       _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
-        + 'background:rgba(15,23,42,0.35);color:#e2e8f0;font-size:12px;padding:2px 4px;';
+        + 'background:rgba(15,23,42,0.07);color:#e2e8f0;font-size:12px;padding:2px 4px;';
       [['rain','Rain'],['clouds','Clouds'],['wind','Wind'],['temp','Temp']].forEach(function(o) {
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; _wSel.appendChild(op);
       });
@@ -4515,7 +4584,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         // Tab mặc định xoay vòng theo NGÀY (giờ máy người dùng): Himawari → Windy → Satellite → ... ; LPM không bao giờ là mặc định.
         var _d = new Date();
         var _dayN = Math.floor(Date.UTC(_d.getFullYear(), _d.getMonth(), _d.getDate()) / 86400000);
-        var _dayDefault = ['himawari', 'windy', 'satellite'][_dayN % 3];
+        var _dayDefault = 'windy';
         var saved = _lsGet(LS_TILE, _dayDefault);
         if (['himawari','windy','satellite','lightpol'].indexOf(saved) < 0) saved = _dayDefault;
         // Lần mở trang ĐẦU TIÊN → tab mặc định của hôm nay. Các lần rerun sau (click chọn địa điểm...) giữ nguyên tab user đang xem.
@@ -4743,8 +4812,8 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       var row = L.DomUtil.create('div', 'astro-search-row', wrapper);
       row.style.cssText = (
         'display:flex;align-items:center;gap:5px;'
-        + 'background:rgba(15,23,42,0.58);border:1px solid rgba(255,255,255,0.18);border-top:none;border-left:none;'
-        + '-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);'
+        + 'background:rgba(15,23,42,0.07);border:1px solid rgba(255,255,255,0.14);border-top:none;border-left:none;'
+        + '-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);'
         + 'border-radius:0 0 14px 0;padding:4px 9px 4px 4px;box-shadow:0 4px 16px rgba(0,0,0,0.45), inset 0 -1px 0 rgba(255,255,255,0.10);'
       );
 
@@ -4851,7 +4920,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       function _mkRow(e){
         var w = _wxOf(e.it), cond = w ? w[2] : 'none';
         var sel = (e.it.lat.toFixed(4) + ',' + e.it.lon.toFixed(4)) === _selKey();
-        var b = document.createElement('button'); b.type = 'button';
+        var b = document.createElement('button'); b.type = 'button'; b._bg = (_TINT[cond] || _TINT.none);
         b.style.cssText = (
           'display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 2px;padding:2px 7px;'
           + 'text-align:left;cursor:pointer;border-radius:9px;color:#f8fafc;font:inherit;'
@@ -4927,7 +4996,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       function _highlight(idx) {
         _items.forEach(function(el, i){
-          el.style.background = (i === idx) ? 'rgba(59,130,246,0.35)' : '';
+          el.style.background = (i === idx) ? 'rgba(59,130,246,0.35)' : (el._bg || '');
         });
         _activeIdx = idx;
       }
@@ -5440,7 +5509,7 @@ m.get_root().html.add_child(folium.Element("""
 .astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
 .astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
 .leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
-.leaflet-control-zoom a { background: rgba(15,23,42,0.58) !important; color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
+.leaflet-control-zoom a { background: rgba(15,23,42,0.07) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .leaflet-control-zoom a:hover { background: rgba(251,191,36,0.30) !important; }
 /* map bên trong luôn lấp đầy khung iframe (desktop 600px, phone 520px) */
@@ -6183,7 +6252,7 @@ if _ai_rows:
 <div class="ai-sum" style="
   position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   width:340px;
-  background:rgba(4,22,32,0.95);border:1.5px solid rgba(103,232,249,0.80);
+  background:rgba(4,22,32,0.12);border:1.5px solid rgba(103,232,249,0.80);
   border-radius:10px;padding:8px 12px;
   font-family:sans-serif;
   box-shadow:0 2px 16px rgba(0,0,0,0.75);backdrop-filter:blur(3px);
@@ -6241,7 +6310,7 @@ if _scan_r2 and _scan_r2 != "none":
 <div style="
   position:absolute;top:calc(457px - var(--ms,0px));left:2px;
   width:320px;
-  background:rgba(40,5,20,0.95);border:1.5px solid rgba(251,207,232,0.80);
+  background:rgba(40,5,20,0.12);border:1.5px solid rgba(251,207,232,0.80);
   border-radius:10px;padding:8px 12px;
   font-family:sans-serif;
   box-shadow:0 2px 16px rgba(0,0,0,0.75);backdrop-filter:blur(3px);
@@ -6301,7 +6370,7 @@ if _scan_r2 and _scan_r2 != "none":
 <div style="
   position:absolute;top:calc(457px - var(--ms,0px));left:2px;
   width:320px;
-  background:rgba(40,15,5,0.95);border:1.5px solid rgba(251,146,36,0.85);
+  background:rgba(40,15,5,0.12);border:1.5px solid rgba(251,146,36,0.85);
   border-radius:10px;padding:8px 12px;
   font-family:sans-serif;
   box-shadow:0 2px 16px rgba(0,0,0,0.75);backdrop-filter:blur(3px);
@@ -6317,7 +6386,7 @@ if _scan_r2 and _scan_r2 != "none":
     else:
         # ── scan banner (không phải best) hoặc best không có top3 ──────────────
         if _is_best_banner:
-            _ban_bg  = "rgba(40,15,5,0.93)"
+            _ban_bg  = "rgba(40,15,5,0.14)"
             _ban_bdr = "rgba(251,146,36,0.85)"
             _ban_clr = "#fcd34d"
             _ban_loc = _scan_r2["loc_name"].split(",")[0].strip()
@@ -6325,7 +6394,7 @@ if _scan_r2 and _scan_r2 != "none":
             _region_lbl_fb = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
             _ban_txt = f"{_sr_date2.month}/{_sr_date2.day} : {_sr_tier} · {_ban_loc} ({_region_lbl_fb}) / moon {_scan_r2['moon_illum']:.0f}%"
         else:
-            _ban_bg  = "rgba(5,25,18,0.92)"
+            _ban_bg  = "rgba(5,25,18,0.14)"
             _ban_bdr = "rgba(52,211,153,0.75)"
             _ban_clr = "#6ee7b7"
             _region_lbl_fb = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
@@ -6386,7 +6455,7 @@ elif _scan_r2 == "none":
 <div style="
   position:absolute;top:calc(557px - var(--ms,0px));left:2px;
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;width:fit-content;
-  background:rgba(10,14,22,0.90);border:1.5px solid rgba(148,163,184,0.35);
+  background:rgba(10,14,22,0.12);border:1.5px solid rgba(148,163,184,0.35);
   border-radius:10px;padding:6px 28px 6px 13px;
   font-family:sans-serif;color:#94a3b8;font-size:12px;font-weight:600;
   box-shadow:0 2px 16px rgba(0,0,0,0.75);backdrop-filter:blur(3px);
