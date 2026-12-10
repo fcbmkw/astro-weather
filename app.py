@@ -435,6 +435,11 @@ div[data-testid="stDialog"] > div { background: #0f172a !important; color: #e2e8
 div[data-testid="stDialog"] [role="dialog"] h2, div[data-testid="stDialog"] [role="dialog"] button svg { color: #f1f5f9 !important; fill: #f1f5f9; }
 div[data-testid="stDialog"] [role="dialog"] [data-testid="stCaptionContainer"] { color: #94a3b8 !important; }
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(255,255,255,.06) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.18) !important; }
+div[data-testid="stDialog"] [role="dialog"] { width: 330px !important; max-width: 94vw !important; }
+div[data-testid="stDialog"] > div { width: 330px !important; max-width: 94vw !important; background: rgba(14,22,40,.80) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 18px; }
+div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; border: 1px solid rgba(251,191,36,.35) !important; min-height: 28px !important; padding: 0 !important; }
+div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] p { font-size: 12px !important; }
+div[data-testid="stDialog"] [role="dialog"] h2 { font-size: 15px !important; color: #fcd34d !important; }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
@@ -473,14 +478,14 @@ if UI_AURORA:
     background-attachment: fixed !important;
 }
 .metric-card {
-    background: linear-gradient(145deg, rgba(30,41,59,.55), rgba(15,23,42,.42)) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+    background: linear-gradient(145deg, rgba(30,41,59,.28), rgba(15,23,42,.16)) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
     border: 1px solid rgba(255,255,255,.09) !important;
     box-shadow: 0 10px 32px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.10) !important;
 }
 .wx-card {
-    background: linear-gradient(180deg, rgba(40,18,6,.78), rgba(18,8,2,.86)) !important;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: linear-gradient(180deg, rgba(60,26,8,.36), rgba(24,10,3,.46)) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
     border: 1px solid rgba(251,146,60,.45) !important;
     box-shadow: 0 12px 36px rgba(0,0,0,.50), 0 0 34px rgba(251,146,60,.16), inset 0 1px 0 rgba(255,255,255,.08) !important;
 }
@@ -658,7 +663,7 @@ def _moon_calendar_body():
     _c1, _c2, _c3 = st.columns([1, 3, 1])
     _c1.button("◀", key="_moon_prev", on_click=_mv, args=(-1,), use_container_width=True)
     _c3.button("▶", key="_moon_next", on_click=_mv, args=(1,), use_container_width=True)
-    _c2.markdown(f"<div style='text-align:center;font-size:15px;font-weight:700;color:#f1f5f9;padding-top:6px'>"
+    _c2.markdown(f"<div style='text-align:center;font-size:14px;font-weight:700;color:#fbbf24;padding-top:5px'>"
                  f"{_cal.month_name[_m]} {_y}</div>", unsafe_allow_html=True)
     _today = datetime.now(timezone(timedelta(hours=9))).date()
     _sel = (target_date.year, target_date.month, target_date.day)
@@ -682,15 +687,15 @@ def _moon_calendar_body():
                     _tag = _TAGS[_k]
             _is_sel = (_y, _m, _dd) == _sel
             _is_today = _d.date() == _today
-            _bd = "#fbbf24" if _is_sel else ("rgba(255,255,255,.45)" if _is_today else "rgba(255,255,255,.08)")
+            _bd = "#fbbf24" if _is_sel else ("rgba(251,191,36,.45)" if _is_today else "rgba(255,255,255,.07)")
             _bg = "rgba(251,191,36,.14)" if _is_sel else "rgba(255,255,255,.04)"
             _nc = "#fcd34d" if _is_sel else "#e2e8f0"
             _parts.append(
-                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 0 2px;border-radius:9px;'
-                f'border:1.5px solid {_bd};background:{_bg};min-height:50px">'
+                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0 1px;border-radius:8px;'
+                f'border:1.5px solid {_bd};background:{_bg};min-height:38px">'
                 f'<span style="font-size:10px;font-weight:700;color:{_nc}">{_dd}</span>'
-                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="24" height="24" alt="" style="display:block">'
-                f'<span style="font-size:8.5px;color:#94a3b8">{_il:.0f}%</span>'
+                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="19" height="19" alt="" style="display:block">'
+                f'<span style="font-size:8px;color:#a8b5c9">{_il:.0f}%</span>'
                 f'<span style="font-size:8px;font-weight:700;color:#fbbf24;min-height:10px">{_tag}</span></div>')
     _parts.append("</div>")
     st.markdown("".join(_parts), unsafe_allow_html=True)
@@ -3917,7 +3922,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var infoRow = L.DomUtil.create('div', '', col);
       infoRow.style.cssText = (
         'order:3;display:flex;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
         + 'border-radius:8px;padding:3px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -3996,7 +4001,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Row 2: Windy | Satellite | Himawari ─────────────────────────────────
       var tileRow = L.DomUtil.create('div', 'astro-tabs', col);
       tileRow.style.cssText = (
-        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.88);'
+        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);'
         + 'border:1px solid #334155;border-radius:8px;padding:5px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -4064,7 +4069,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var himRow = L.DomUtil.create('div', '', col);
       himRow.style.cssText = (
         'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
         + 'border-radius:8px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
       var himPlay = L.DomUtil.create('button', '', himRow);
@@ -4483,7 +4488,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Windy: chọn layer ngay trên app (vì nền Windy không nhận chuột nữa) ──────
       var windyRow = L.DomUtil.create('div', '', col);
       windyRow.style.cssText = 'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
       var wLbl = L.DomUtil.create('span', '', windyRow);
       wLbl.textContent = 'Windy layer';
@@ -4491,7 +4496,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
       _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
-        + 'background:#0f172a;color:#e2e8f0;font-size:12px;padding:2px 4px;';
+        + 'background:rgba(15,23,42,0.35);color:#e2e8f0;font-size:12px;padding:2px 4px;';
       [['rain','Rain'],['clouds','Clouds'],['wind','Wind'],['temp','Temp']].forEach(function(o) {
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; _wSel.appendChild(op);
       });
@@ -4754,7 +4759,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       // ── Input ──────────────────────────────────────────────────────────────
       var inp = L.DomUtil.create('input', '', row);
-      inp.type = 'text';
+      inp.type = 'text'; inp.setAttribute('autocomplete','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('autocapitalize','off'); inp.spellcheck = false; inp.name = 'astro-loc-q-' + Math.random().toString(36).slice(2,7);
       inp.placeholder = 'Search location…';
       inp.style.cssText = (
         'background:transparent;border:none;outline:none;'
@@ -4776,9 +4781,9 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       // ── Dropdown ───────────────────────────────────────────────────────────
       var dropdown = L.DomUtil.create('div', 'astro-search-list', wrapper);
       dropdown.style.cssText = (
-        'position:absolute;top:40px;left:6px;z-index:9999;width:260px;max-width:calc(100vw - 24px);padding:6px 6px 2px;'
-        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.30);border:1px solid rgba(255,255,255,0.14);'
-        + 'border-radius:16px;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);'
+        'position:absolute;top:40px;left:6px;z-index:9999;width:200px;max-width:calc(100vw - 24px);padding:5px 5px 1px;'
+        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
+        + 'border-radius:16px;-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
         + 'box-shadow:0 10px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);'
         + 'max-height:400px;overflow-y:auto;overscroll-behavior:contain;display:none;'
       );
@@ -4787,20 +4792,20 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       // ── Menu vùng miền → địa điểm (nút ☰ bật/tắt, mặc định ẩn) ───────────────────────
       var panel = L.DomUtil.create('div', 'astro-menu-panel', wrapper);
       panel.style.cssText = (
-        'display:none;margin:6px 0 0 6px;width:260px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
-        + 'padding:6px 6px 2px;border-radius:16px;font-family:Inter,system-ui,-apple-system,sans-serif;'
-        + 'background:rgba(15,23,42,0.30);border:1px solid rgba(255,255,255,0.14);'
-        + '-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);'
+        'display:none;margin:6px 0 0 6px;width:200px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
+        + 'padding:5px 5px 1px;border-radius:14px;font-family:Inter,system-ui,-apple-system,sans-serif;'
+        + 'background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
+        + '-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
         + 'box-shadow:0 10px 34px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.18);'
       );
       var _panelOpen = false, _openReg = {}, _groups = null;
       var _TINT = {
-        clear:  'linear-gradient(135deg,rgba(49,46,129,.34),rgba(30,64,175,.20))',
-        partly: 'linear-gradient(135deg,rgba(51,65,99,.32),rgba(71,85,105,.22))',
-        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.30),rgba(100,116,139,.20))',
-        rain:   'linear-gradient(135deg,rgba(23,52,89,.38),rgba(37,99,135,.22))',
-        snow:   'linear-gradient(135deg,rgba(56,86,120,.34),rgba(125,160,190,.20))',
-        none:   'linear-gradient(135deg,rgba(30,41,59,.30),rgba(51,65,85,.20))'
+        clear:  'linear-gradient(135deg,rgba(49,46,129,.20),rgba(30,64,175,.10))',
+        partly: 'linear-gradient(135deg,rgba(51,65,99,.18),rgba(71,85,105,.10))',
+        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.16),rgba(100,116,139,.10))',
+        rain:   'linear-gradient(135deg,rgba(23,52,89,.22),rgba(37,99,135,.12))',
+        snow:   'linear-gradient(135deg,rgba(56,86,120,.20),rgba(125,160,190,.10))',
+        none:   'linear-gradient(135deg,rgba(30,41,59,.14),rgba(51,65,85,.08))'
       };
       function _sizePanel(){
         var h = map.getSize().y - row.offsetHeight - 22;
@@ -4808,7 +4813,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         dropdown.style.maxHeight = Math.max(140, h) + 'px';
       }
       function _ico(c){
-        var S = 'width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+        var S = 'width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
         var CL = 'M17.5 19H7a4 4 0 01-.6-7.96A5.5 5.5 0 0117 9.5a4.75 4.75 0 01.5 9.5z';
         var MO = 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z';
         var moon = function(tf){ return '<path d="'+MO+'"'+(tf?' transform="'+tf+'"':'')+' stroke="#fde68a" fill="rgba(253,230,138,.28)"/>'; };
@@ -4844,20 +4849,20 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         var sel = (e.it.lat.toFixed(4) + ',' + e.it.lon.toFixed(4)) === _selKey();
         var b = document.createElement('button'); b.type = 'button';
         b.style.cssText = (
-          'display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin:0 0 3px;padding:4px 9px;'
-          + 'text-align:left;cursor:pointer;border-radius:11px;color:#f8fafc;font:inherit;'
+          'display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 2px;padding:2px 7px;'
+          + 'text-align:left;cursor:pointer;border-radius:9px;color:#f8fafc;font:inherit;'
           + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.10)') + ';'
-          + '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
+          + '-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
         );
         var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
         var n = document.createElement('span'); n.textContent = e.name;
-        n.style.cssText = 'font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        n.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         b.title = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
         l.appendChild(n);
         var r = document.createElement('span'); r.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         var ic = document.createElement('span'); ic.style.cssText = 'display:flex;'; ic.innerHTML = _ico(cond);
         r.appendChild(ic);
-        if (w) { var t = document.createElement('span'); t.textContent = w[0] + '°'; t.style.cssText = 'font-size:14px;font-weight:300;min-width:26px;text-align:right;'; r.appendChild(t); }
+        if (w) { var t = document.createElement('span'); t.textContent = w[0] + '°'; t.style.cssText = 'font-size:12px;font-weight:300;min-width:22px;text-align:right;'; r.appendChild(t); }
         b.appendChild(l); b.appendChild(r);
         L.DomEvent.on(b, 'click', function(){ _selectItem(e.it); });
         return b;
@@ -4870,19 +4875,19 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           var open = !!_openReg[rk];
           var h = document.createElement('button'); h.type = 'button';
           h.setAttribute('aria-expanded', open ? 'true' : 'false');
-          h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 4px;padding:6px 10px;text-align:left;cursor:pointer;'
+          h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 2px;padding:3px 8px;text-align:left;cursor:pointer;'
             + 'border-radius:11px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);'
             + 'box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);');
           h.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
             + (open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>') + '</svg>';
-          var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:12.5px;font-weight:700;';
+          var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:11.5px;font-weight:700;';
           var ct = document.createElement('span'); ct.textContent = list.length;
-          ct.style.cssText = 'font-size:10.5px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.16);border-radius:999px;padding:1px 7px;';
+          ct.style.cssText = 'font-size:9.5px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.16);border-radius:999px;padding:0 6px;';
           h.appendChild(nm); h.appendChild(ct);
           L.DomEvent.on(h, 'click', function(ev){ L.DomEvent.stop(ev); _openReg[rk] = !_openReg[rk]; var st0 = panel.scrollTop; setTimeout(function(){ _buildPanel(); panel.scrollTop = st0; }, 0); });
           panel.appendChild(h);
           if (open) {
-            var box = document.createElement('div'); box.style.cssText = 'padding-left:4px;';
+            var box = document.createElement('div'); box.style.cssText = 'padding-left:3px;';
             list.forEach(function(e){ box.appendChild(_mkRow(e)); });
             panel.appendChild(box);
           }
