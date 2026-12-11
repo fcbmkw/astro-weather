@@ -439,7 +439,9 @@ div[data-testid="stDialog"] [role="dialog"] { width: 330px !important; max-width
 div[data-testid="stDialog"] > div { width: 330px !important; max-width: 94vw !important; background: rgba(14,22,40,.80) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 18px; }
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; border: 1px solid rgba(251,191,36,.35) !important; min-height: 28px !important; padding: 0 !important; }
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] p { font-size: 12px !important; }
-div[data-testid="stDialog"] [role="dialog"] h2 { font-size: 15px !important; color: #fcd34d !important; }
+div[data-testid="stDialog"] [role="dialog"] h2 { display: none !important; }
+div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] { margin-top: 14px; padding-right: 26px; flex-wrap: nowrap !important; gap: 6px !important; align-items: center; }
+div[data-testid="stDialog"] [data-testid="stColumn"] { min-width: 0 !important; }
 .ai-sum { transform: translateY(-100%) scale(0.6667); max-width: calc((100% - 12px) * 1.5); }
 @media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
 .st-key-moon_wrap { position: relative; }
@@ -491,7 +493,20 @@ if UI_AURORA:
     border: 1px solid rgba(251,146,60,.45) !important;
     box-shadow: 0 12px 36px rgba(0,0,0,.50), 0 0 34px rgba(251,146,60,.16), inset 0 1px 0 rgba(255,255,255,.08) !important;
 }
-.wx-card .wx-table thead tr { background: linear-gradient(90deg, rgba(234,88,12,.55), rgba(124,45,18,.55)) !important; }
+.wx-card { background: rgba(16,185,129,.10) !important; border: 1px solid rgba(167,243,208,.30) !important; border-radius: 0 0 20px 20px !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 8px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
+.wx-card .wx-table thead tr { background: rgba(16,185,129,.20) !important; }
+.wx-card .wx-table th { color: #d1fae5 !important; font-weight: 600 !important; letter-spacing: .02em; }
+.wx-card .wx-table tbody tr { background: transparent !important; }
+.wx-card .wx-table tbody tr:nth-child(even) { background: rgba(255,255,255,.04) !important; }
+.wx-card .wx-table tbody tr:hover { background: rgba(110,231,183,.14) !important; }
+.wx-card .wx-table th, .wx-card .wx-table td { border-bottom: 1px solid rgba(209,250,229,.12) !important; }
+.wx-card .wx-table td { color: #ecfdf5 !important; font-weight: 500; }
+.wx-card .wx-table td.wx-th { color: #ecfdf5 !important; }
+.st-key-nav1 button { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 12px !important; box-shadow: none !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
+.st-key-nav1 button::before, .st-key-nav1 button::after { display: none !important; }
 .stMarkdown h3 { letter-spacing: .02em; text-shadow: 0 0 22px rgba(56,189,248,.25); }
 hr { border-color: rgba(148,163,184,.18) !important; }
 div[data-testid="stChatInput"] > div {
@@ -693,20 +708,20 @@ def _moon_calendar_body():
             _bg = "rgba(251,191,36,.14)" if _is_sel else "rgba(255,255,255,.04)"
             _nc = "#fcd34d" if _is_sel else "#e2e8f0"
             _parts.append(
-                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0 1px;border-radius:8px;'
-                f'border:1.5px solid {_bd};background:{_bg};min-height:38px">'
-                f'<span style="font-size:10px;font-weight:700;color:{_nc}">{_dd}</span>'
-                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="19" height="19" alt="" style="display:block">'
-                f'<span style="font-size:8px;color:#a8b5c9">{_il:.0f}%</span>'
-                f'<span style="font-size:8px;font-weight:700;color:#fbbf24;min-height:10px">{_tag}</span></div>')
+                f'<div style="display:flex;flex-direction:column;align-items:center;gap:0;padding:1px 0;border-radius:8px;line-height:1.1;'
+                f'border:1.5px solid {_bd};background:{_bg};aspect-ratio:1/1;justify-content:center;box-sizing:border-box">'
+                f'<span style="font-size:9px;font-weight:700;color:{_nc}">{_dd}</span>'
+                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="16" height="16" alt="" style="display:block">'
+                f'<span style="font-size:7.5px;color:#a8b5c9">{_il:.0f}%</span>'
+                f'</div>')
     _parts.append("</div>")
     st.markdown("".join(_parts), unsafe_allow_html=True)
 
 if _moon_dlg:
     try:
-        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar", width="small")(_moon_calendar_body)
+        _moon_calendar_dialog = _moon_dlg_deco(" ", width="small")(_moon_calendar_body)
     except TypeError:
-        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar")(_moon_calendar_body)
+        _moon_calendar_dialog = _moon_dlg_deco(" ")(_moon_calendar_body)
 
 @st.cache_data(ttl=86400, show_spinner=False)  # cache 24 giờ — quỹ đạo trăng không đổi trong ngày
 def calculate_exact_moon_altitude_ephem(lat, lon, year, month, day, hour_local, utc_offset_h=9.0):
@@ -5008,7 +5023,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       try { window.parent.document.body.classList.remove('astro-menu-open'); } catch (e) {}
       map.whenReady(function(){ setTimeout(function(){ try {
         var _P0 = window.parent, _first = !_P0.__astroMenuInit; _P0.__astroMenuInit = true;
-        if (_first && (window.innerWidth >= 700 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches))) _setPanel(true);
+        if (_first) _setPanel(true);
       } catch (e) {} }, 700); });
       L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
       map.on('resize', function(){ if (_panelOpen) _sizePanel(); });
@@ -5534,7 +5549,7 @@ select { color-scheme: dark; }
 select option { background-color: #0f172a; color: #e2e8f0; }
 .astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
 .astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
-.leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
+.leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.10) !important; border-radius: 12px !important; overflow: hidden; box-shadow: none !important; background: transparent !important; }
 .leaflet-control-zoom a { background: rgba(15,23,42,0.0) !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 0 4px rgba(0,0,0,.8); color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .leaflet-control-zoom a:hover { background: rgba(251,191,36,0.30) !important; }
@@ -7194,11 +7209,9 @@ with col_left:
         )
     _dyn_parts.append(
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button{{"
-        "background:linear-gradient(180deg,#fdba74 0%,#fb923c 35%,#ea580c 70%,#c2410c 100%) !important;"
-        "border:1px solid #fed7aa !important;border-bottom-color:#7c2d12 !important;"
-        "box-shadow:0 3px 0 #7c2d12,0 7px 16px rgba(234,88,12,.55),0 0 20px rgba(251,146,60,.50),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 5px rgba(124,45,18,.45) !important;}"
-        f".st-key-nav1 .st-key-dbtn_{_sel_i} button::before{{opacity:1 !important;}}"
-        f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 0 rgba(124,45,18,.95),0 0 8px rgba(255,237,213,.8) !important;}}"
+        "background:rgba(52,211,153,.30) !important;border:1px solid rgba(167,243,208,.65) !important;"
+        "box-shadow:0 4px 14px rgba(16,185,129,.28),inset 0 1px 0 rgba(255,255,255,.35) !important;}}"
+        f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 6px rgba(0,0,0,.45) !important;}}"
     )
     _dyn_btn_css = "<style>" + "".join(_dyn_parts) + "</style>"
     # Inject CSS:
@@ -9107,7 +9120,9 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
 
     ids = [x[0] for x in _SKY_TARGETS]
     names = {x[0]: x[1] for x in _SKY_TARGETS}
-    _kw = dict(default=["M31"], key="sky_targets", max_selections=6, label_visibility="collapsed",
+    _mo = (datetime.utcnow() + timedelta(hours=utc_off_h)).month
+    _def_t = "M42" if _mo in (11, 12, 1, 2, 3) else ("Rho Oph" if _mo in (4, 5, 6, 7, 8) else "M31")
+    _kw = dict(default=[_def_t], key="sky_targets", max_selections=6, label_visibility="collapsed",
                format_func=lambda i: f"{i} · {names[i]}")
     try:
         sel = st.multiselect("Deep-sky targets", ids, placeholder="Choose deep-sky targets (up to 6)", **_kw)
@@ -9198,7 +9213,62 @@ st.markdown("""<style>
 .js-plotly-plot .nsewdrag, .js-plotly-plot .drag, .js-plotly-plot .cursor-move { cursor: grab !important; }
 .js-plotly-plot .nsewdrag:active, .js-plotly-plot .drag:active { cursor: grabbing !important; }
 </style>""", unsafe_allow_html=True)
+# ── Sky Altitude: icon Sun/Moon trượt theo đường của chúng khi kéo xem giờ khác (JS chạy ở trang cha) ──
+_SKY_ICON_JS = """
+(function(){
+  if (window.__skyIconBind) return; window.__skyIconBind = 1;
+  function ms(v){ if (typeof v === 'number') return v; var q = String(v).replace(' ', 'T'); if (!/[Zz]|[+][0-9]{2}:?[0-9]{2}$/.test(q)) q += 'Z'; return new Date(q).getTime(); }
+  function interp(tr, t){
+    var xs = tr.x, ys = tr.y, n = xs.length; if (!n) return null;
+    var lo = 0, hi = n - 1;
+    if (t <= ms(xs[0])) return ys[0]; if (t >= ms(xs[hi])) return ys[hi];
+    while (hi - lo > 1){ var mid = (lo + hi) >> 1; if (ms(xs[mid]) <= t) lo = mid; else hi = mid; }
+    var a = ms(xs[lo]), b = ms(xs[hi]); var f = b > a ? (t - a) / (b - a) : 0;
+    return ys[lo] + (ys[hi] - ys[lo]) * f;
+  }
+  function isSky(gd){
+    try { return gd && gd.layout && gd.layout.images && gd.layout.images.length === 2 && gd.data.some(function(d){ return d.name && d.name.indexOf('Moon') >= 0; }); } catch (e) { return false; }
+  }
+  function upd(gd){
+    try {
+      var r = gd._fullLayout.xaxis.range; var a = ms(r[0]), b = ms(r[1]);
+      var t = a + (b - a) * 0.25;
+      var sun = null, moon = null;
+      gd.data.forEach(function(d){ if (!d.name) return; if (d.name.indexOf('Sun') >= 0) sun = d; if (d.name.indexOf('Moon') >= 0) moon = d; });
+      var iso = new Date(t + 9 * 0).toISOString();
+      var u = {}; var tt = new Date(t);
+      var off = gd.__skyOff; if (off == null) { off = 0; }
+      var s = sun && interp(sun, t), m = moon && interp(moon, t);
+      if (s == null || m == null) return;
+      var X = gd.data[0].x; var sample = String(X && X[0]);
+      // dữ liệu trục x là chuỗi giờ địa phương (không múi giờ): dựng lại chuỗi cùng dạng
+      var p = function(n){ return (n < 10 ? '0' : '') + n; };
+      var d = new Date(t);
+      var str = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':00';
+      u['images[0].x'] = str; u['images[0].y'] = s; u['images[1].x'] = str; u['images[1].y'] = m;
+      gd.__skyBusy = 1;
+      Plotly.relayout(gd, u).then(function(){ gd.__skyBusy = 0; }, function(){ gd.__skyBusy = 0; });
+    } catch (e) { gd.__skyBusy = 0; }
+  }
+  function bind(gd){
+    if (gd.__skyBound) return; gd.__skyBound = 1;
+    var q = 0;
+    function sched(ev){
+      if (gd.__skyBusy) return;
+      if (ev && Object.keys(ev).some(function(k){ return k.indexOf('images') === 0; })) return;
+      if (q) return; q = 1; requestAnimationFrame(function(){ q = 0; upd(gd); });
+    }
+    gd.on('plotly_relayouting', sched); gd.on('plotly_relayout', sched);
+  }
+  setInterval(function(){
+    try {
+      document.querySelectorAll('.js-plotly-plot').forEach(function(gd){ if (isSky(gd)) bind(gd); });
+    } catch (e) {}
+  }, 1500);
+})();
+"""
 _sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h), target_date)
+_mkw_comp.html("<script>(function(){try{var P=window.parent;if(P.__skyIconBind)return;var s=P.document.createElement('script');s.textContent=" + _json_sel.dumps(_SKY_ICON_JS).replace('</', '<\\/') + ";P.document.head.appendChild(s);}catch(e){}})();</script>", height=0)
 
 # Legend note
 
