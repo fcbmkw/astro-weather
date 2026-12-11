@@ -1743,7 +1743,8 @@ def _wx_tonight_summary(hourly, utc_off):
             return None
         cl = [get_val_blended(hourly, "cloud_cover", i, 12.0)[0] for i in idxs]
         pr = sum(get_val_blended(hourly, "precipitation", i, 12.0)[0] for i in idxs)
-        tp = get_val_blended(hourly, "temperature_2m", idxs[min(3, len(idxs) - 1)], 12.0)[0]
+        _inow = pos.get(now_loc.strftime("%Y-%m-%dT%H:00"), idxs[0])
+        tp = get_val_blended(hourly, "temperature_2m", _inow, 1.0)[0]
         cloud = sum(cl) / len(cl)
         cond = ("snow" if (pr >= 0.3 and tp <= 1.5) else "rain" if pr >= 0.3 else
                 "clear" if cloud <= 25 else "partly" if cloud <= 65 else "cloudy")
@@ -1894,7 +1895,7 @@ def _start_wx_quick_summary():
                 return None
             cl = [h["cloud_cover"][i] for i in idx if h["cloud_cover"][i] is not None]
             pr = sum((h["precipitation"][i] or 0) for i in idx)
-            tp = h["temperature_2m"][idx[min(3, len(idx) - 1)]]
+            tp = h["temperature_2m"][pos.get(now_loc.strftime("%Y-%m-%dT%H:00"), idx[0])]
             if not cl or tp is None:
                 return None
             cloud = sum(cl) / len(cl)
@@ -4560,15 +4561,14 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Windy: chọn layer ngay trên app (vì nền Windy không nhận chuột nữa) ──────
       var windyRow = L.DomUtil.create('div', '', col);
       windyRow.style.cssText = 'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
-        + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
+        + 'background:none;border:none;padding:0;';
       var wLbl = L.DomUtil.create('span', '', windyRow);
       wLbl.textContent = 'Windy layer';
       wLbl.style.cssText = 'display:none;';
       var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
-      _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
-        + 'background:rgba(15,23,42,0.07);color:#e2e8f0;font-size:12px;padding:2px 4px;';
+      _wSel.style.cssText = 'border:1px solid rgba(255,255,255,0.16);border-radius:8px;color-scheme:dark;'
+        + 'background:rgba(15,23,42,0.07);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#e2e8f0;font-size:12px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,0.35);';
       [['rain','Rain'],['clouds','Clouds'],['wind','Wind'],['temp','Temp']].forEach(function(o) {
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; _wSel.appendChild(op);
       });
@@ -4915,6 +4915,11 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           var p = it.name.split(',').pop().trim(), r = _RG.map[p];
           if (r && g[r]) g[r].push({it: it, name: _cleanName(it.name), pref: p});
         });
+        Object.keys(g).forEach(function(r){
+          var ord = [], seen = {};
+          g[r].forEach(function(e){ if (!(e.pref in seen)) { seen[e.pref] = ord.length; ord.push(e.pref); } });
+          g[r] = g[r].map(function(e, i){ return [seen[e.pref], i, e]; }).sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }).map(function(t){ return t[2]; });
+        });
         _groups = g; return g;
       }
       function _mkRow(e){
@@ -4925,12 +4930,12 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           'display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 2px;padding:2px 7px;'
           + 'text-align:left;cursor:pointer;border-radius:9px;color:#f8fafc;font:inherit;'
           + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.07)') + ';'
-          + '-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
+          + 'box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
         );
         var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:0;min-width:0;';
         var n = document.createElement('span'); n.textContent = e.name;
         n.style.cssText = 'font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        b.title = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
+        b.title = e.pref + (w ? ' · now ' + w[0] + '° · tonight cloud ' + w[1] + '%' : '');
         l.appendChild(n);
         if (e.pref) { var s2 = document.createElement('span'); s2.textContent = e.pref; s2.style.cssText = 'font-size:8.5px;line-height:1.1;color:#b6c2d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'; l.appendChild(s2); }
         var r = document.createElement('span'); r.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
@@ -4983,9 +4988,21 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         tog.style.background = on ? 'rgba(251,191,36,0.22)' : 'transparent';
         if (on) { dropdown.style.display = 'none'; _sizePanel(); _buildPanel(); }
         try { window.parent.document.body.classList.toggle('astro-menu-open', on); } catch (e) {}
+        _vis();
+      }
+      function _vis(){
+        var show = _panelOpen || document.activeElement === inp || !!inp.value;
+        inp.style.display = show ? '' : 'none';
+        if (!show) clr.style.display = 'none';
       }
       function _closePanel(){ if (_panelOpen) _setPanel(false); }
       L.DomEvent.on(tog, 'click', function(){ _setPanel(!_panelOpen); });
+      L.DomEvent.on(icon, 'click', function(){ if (!_panelOpen) _setPanel(true); });
+      L.DomEvent.on(inp, 'blur', function(){ setTimeout(_vis, 150); });
+      L.DomEvent.on(inp, 'focus', _vis);
+      L.DomEvent.on(inp, 'input', _vis);
+      _vis();
+      map.whenReady(function(){ setTimeout(function(){ try { if (window.innerWidth >= 700 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches)) _setPanel(true); } catch (e) {} }, 700); });
       L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
       map.on('resize', function(){ if (_panelOpen) _sizePanel(); });
       document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') _closePanel(); });
@@ -5006,7 +5023,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         inp.value = '';
         dropdown.style.display = 'none';
         clr.style.display = 'none';
-        map.setView([item.lat, item.lon], 11, {animate:true, duration:0.8});
+        map.setView([item.lat, item.lon], 8, {animate:true, duration:0.8});
         // Fly Windy to same location
         if (typeof window.flyWindy === 'function') {
           window.flyWindy(item.lat, item.lon, 8);
@@ -5063,7 +5080,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
             if (data && data.length > 0) {
               var lat = parseFloat(data[0].lat);
               var lon = parseFloat(data[0].lon);
-              map.setView([lat, lon], 11, {animate:true, duration:0.8});
+              map.setView([lat, lon], 8, {animate:true, duration:0.8});
               // Fly Windy to geocoded location
               if (typeof window.flyWindy === 'function') {
                 window.flyWindy(lat, lon, 8);
@@ -5506,6 +5523,8 @@ m.get_root().html.add_child(folium.Element("""
 /* ô Search + menu: sát mép trên-trái của map; nút +/− sát mép trên-phải */
 .leaflet-top.leaflet-left .leaflet-control { margin: 0 !important; }
 .leaflet-top.leaflet-right .leaflet-control { margin: 6px 6px 0 0 !important; }
+select { color-scheme: dark; }
+select option { background-color: #0f172a; color: #e2e8f0; }
 .astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
 .astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
 .leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
@@ -6968,7 +6987,7 @@ with col_right:
     <div class="metric-card">
         <div style="display:flex;gap:10px;">
             <div style="flex:1;">
-                <span style="color:#94a3b8;font-size:13px;font-weight:bold;">🌙 MOON PHASE</span>
+                <span style="color:#94a3b8;font-size:13px;font-weight:bold;text-decoration:underline;text-underline-offset:3px;cursor:pointer;" title="Open moon calendar">🌙 MOON PHASE</span>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
                     <img src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
                     <span style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
