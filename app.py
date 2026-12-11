@@ -444,13 +444,24 @@ div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] { margin-top: 14px
 div[data-testid="stDialog"] [data-testid="stColumn"] { min-width: 0 !important; }
 .ai-sum { transform: translateY(-100%) scale(0.6667); max-width: calc((100% - 12px) * 1.5); }
 @media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
-[class*="st-key-sel_source_"] { margin-top: -14px !important; width: 82% !important; }
-[class*="st-key-sel_source_"] [data-baseweb="select"] > div { background: rgba(255,255,255,.07) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; min-height: 30px !important; font-size: 11.5px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+[class*="st-key-sel_source_"] { margin-top: -14px !important; margin-bottom: -6px !important; width: 100% !important; }
+.st-key-cam_slot { margin-top: -12px; }
+[class*="st-key-sel_source_"] [data-baseweb="select"] > div { min-height: 24px !important; height: 26px !important; background: rgba(255,255,255,.07) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; font-size: 11px !important; line-height: 1.1 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 .stTabs [data-baseweb="tab"] { color: #94a3b8 !important; height: 30px; padding: 0 10px; font-size: 13px; }
 .stTabs [data-baseweb="tab"][aria-selected="true"] { color: #6ee7b7 !important; }
 .stTabs [data-baseweb="tab-highlight"] { background: #34d399 !important; }
 .stTabs [data-baseweb="tab-list"] { gap: 2px; }
+[role="tab"], [role="tab"] * { color: #94a3b8 !important; }
+[role="tab"][aria-selected="true"], [role="tab"][aria-selected="true"] * { color: #6ee7b7 !important; }
+[role="tab"] { height: 30px; padding: 0 10px; }
+button[role="tab"][aria-selected="true"] { color: #6ee7b7 !important; }
+button[role="tab"][aria-selected="true"] p { color: #6ee7b7 !important; }
+[role="tablist"] [class*="highlight"], [role="tablist"] + div[class*="highlight"] { background: #34d399 !important; }
 .stTabs [data-baseweb="tab-panel"] { padding-top: 6px; }
+[class*="st-key-sel_source_"] [data-testid="stSelectbox"], [class*="st-key-sel_source_"] .react-aria-ComboBox { min-height: 0 !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox > div { height: 26px !important; min-height: 0 !important; background: rgba(255,255,255,.07) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox input { height: 24px !important; min-height: 0 !important; font-size: 11px !important; color: #e2e8f0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox button { height: 24px !important; min-height: 0 !important; }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
@@ -7183,7 +7194,7 @@ with col_right:
             '</div>')
         return _html
 
-    _cam_slot = st.container()   # Live Camera (tab Sky | Road) thay cho HIGHLIGHT THIS WEEK; nội dung nạp ở cuối script
+    _cam_slot = st.container(key="cam_slot")   # Live Camera (tab Sky | Road) thay cho HIGHLIGHT THIS WEEK; nội dung nạp ở cuối script
 
 
 
@@ -7977,17 +7988,18 @@ _CAM_H = 595   # chiều cao iframe của thẻ camera (ảnh tối đa 420px + 
 
 _CAM_DOC_TMPL = r"""<!--ANIM--><!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
-html,body{margin:0;padding:0;background:transparent;font-family:sans-serif;}
-.card{box-sizing:border-box;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 8px 6px;}
-.shot{position:relative;}
-.shot img{width:100%;aspect-ratio:16/9;max-height:420px;object-fit:cover;border-radius:10px;display:block;background:#1e293b;}
+html,body{margin:0;padding:0;height:100%;background:transparent;font-family:sans-serif;overflow:hidden;}
+.card{box-sizing:border-box;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:6px;height:100vh;display:flex;flex-direction:column;}
+.shot{position:relative;flex:1;min-height:0;}
+.shot>div{height:100%;}
+.shot img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;background:#1e293b;}
 .ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;}
 .pp{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid #475569;border-radius:8px;font-size:12px;padding:4px 10px;cursor:pointer;}
 .cnt{background:rgba(15,23,42,.78);color:#cbd5e1;border-radius:8px;font-size:11px;padding:4px 8px;}
-.bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin:5px 0 5px;overflow:hidden;}
+.bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin:5px 0 0;overflow:hidden;flex:none;}
 .bar>i{display:block;height:100%;width:0;background:#fb923c;}
 .sub{display:none;}
-.ttl{color:#e2e8f0;font-size:12px;font-weight:700;margin-bottom:2px;}
+.ttl{display:none;}
 .ttl span{display:none;}
 </style></head><body>
 <div class="card">
@@ -8072,18 +8084,20 @@ def _is_mobile_ua():
         return False
     return ("iphone" in _ua) or ("android" in _ua and "mobile" in _ua)
 
+_CAM_FIX_H = 232   # cùng chiều cao cho cả tab Sky và Road
+
 def _cam_show(content, kind="sky"):
     if isinstance(content, str) and content.startswith("<!--ANIM-->"):
         # Streamlit mới: st.iframe tự đo chiều cao nội dung (hết khoảng trống trên màn hình nhỏ)
         if hasattr(st, "iframe"):
             try:
-                st.iframe(content, height="content")
+                st.iframe(content, height=_CAM_FIX_H)
                 return
             except Exception:
                 pass
         # Streamlit cũ: chiều cao cố định, ngắn hơn trên điện thoại (ảnh hẹp → thẻ thấp hơn)
         _h = (340 if kind == "sky" else 390) if _is_mobile_ua() else _CAM_H
-        _lc_components.html(content, height=_h)
+        _lc_components.html(content, height=_CAM_FIX_H)
     else:
         st.markdown(content, unsafe_allow_html=True)
 
