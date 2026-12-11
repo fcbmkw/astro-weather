@@ -3472,8 +3472,8 @@ def _run_mkw_scan(start_day=0):
                 perfect_locs.append((loc_name, loc_coords, verdict))
         if perfect_locs:
             deduped_nc = _dedupe_locs_km([(n, c) for n, c, _ in perfect_locs], km=20)
-            _v_map = {(n, c): v for n, c, v in perfect_locs}
-            deduped = [(n, c, _v_map.get((n, c))) for n, c in deduped_nc]
+            _v_map = {n: v for n, c, v in perfect_locs}
+            deduped = [(n, c, _v_map.get(n)) for n, c in deduped_nc]
             best = deduped[0]
             return {"loc_name": best[0], "loc_coords": best[1], "verdict": best[2],
                     "moon_illum": moon_illum, "all_locs": deduped,
@@ -3533,6 +3533,8 @@ def _run_mkw_best_scan():
             "all_locs": [(r[0], r[1], r[2]) for r in results],
             "day_off": best[3],
             "date": (_night_base_jst + timedelta(days=best[3])).replace(tzinfo=None),
+            "top3": [((_night_base_jst + timedelta(days=r[3])).replace(tzinfo=None), r[3], r[0], r[1], r[2], r[4],
+                      (_night_base_jst + timedelta(days=r[3])).weekday() in _WEEKEND_DAYS) for r in results],
             "_is_best": True, "_is_mkw": True}
 
 # ── GREAT NIGHT SCAN EXECUTION — chạy ngay khi _scan_scanning=True ─────────
@@ -6380,7 +6382,7 @@ if _scan_r2 and _scan_r2 != "none":
         else:
             _dparts = [f"{_dx.month}/{_dx.day} {_EN_WD[_dx.weekday()]}" for _dx in _top3_dates_list]
             _date_header = f"Best locations this week ({', '.join(_dparts)})"
-        _region_lbl_best = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
+        _region_lbl_best = "mkw" if _scan_r2.get("_is_mkw") else _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
         _date_header = f"{_date_header} — {_region_lbl_best}"
         _rank_icons = ["🥇", "🥈", "🥉"]
         _rows_html_parts = []
