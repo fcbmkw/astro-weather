@@ -440,6 +440,8 @@ div[data-testid="stDialog"] > div { width: 330px !important; max-width: 94vw !im
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; border: 1px solid rgba(251,191,36,.35) !important; min-height: 28px !important; padding: 0 !important; }
 div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] p { font-size: 12px !important; }
 div[data-testid="stDialog"] [role="dialog"] h2 { font-size: 15px !important; color: #fcd34d !important; }
+.ai-sum { transform: translateY(-100%) scale(0.6667); max-width: calc((100% - 12px) * 1.5); }
+@media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
@@ -4902,6 +4904,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         var s = a.split('').filter(function(c){ return c.charCodeAt(0) < 128; }).join('').replace(/[ ]*,[ ]*[^,]*$/, '').replace(/[ ]+/g, ' ').trim();
         return s || a;
       }
+      function _dispOf(it){ return it.disp || _cleanName(it.name); }
       function _prefOf(it){ var p = it.name.split(',').pop().trim(); return /^[ -~]+$/.test(p) ? p : ''; }
       function _wxOf(it){
         try { var w = window.parent.__astroWx; return w ? w[it.lat.toFixed(4) + ',' + it.lon.toFixed(4)] : null; } catch (e) { return null; }
@@ -4913,7 +4916,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         _RG.order.forEach(function(r){ g[r] = []; });
         _DB.forEach(function(it){
           var p = it.name.split(',').pop().trim(), r = _RG.map[p];
-          if (r && g[r]) g[r].push({it: it, name: _cleanName(it.name), pref: p});
+          if (r && g[r]) g[r].push({it: it, name: _dispOf(it), pref: p});
         });
         Object.keys(g).forEach(function(r){
           var ord = [], seen = {};
@@ -5002,7 +5005,11 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       L.DomEvent.on(inp, 'focus', _vis);
       L.DomEvent.on(inp, 'input', _vis);
       _vis();
-      map.whenReady(function(){ setTimeout(function(){ try { if (window.innerWidth >= 700 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches)) _setPanel(true); } catch (e) {} }, 700); });
+      try { window.parent.document.body.classList.remove('astro-menu-open'); } catch (e) {}
+      map.whenReady(function(){ setTimeout(function(){ try {
+        var _P0 = window.parent, _first = !_P0.__astroMenuInit; _P0.__astroMenuInit = true;
+        if (_first && (window.innerWidth >= 700 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches))) _setPanel(true);
+      } catch (e) {} }, 700); });
       L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
       map.on('resize', function(){ if (_panelOpen) _sizePanel(); });
       document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') _closePanel(); });
@@ -5062,7 +5069,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;';
         hdr.textContent = isTopList ? 'All locations (' + _DB.length + ')' : 'Results';
         results.slice(0, isTopList ? _DB.length : 30).forEach(function(item, i) {
-          var el = _mkRow({it: item, name: _cleanName(item.name), pref: _prefOf(item)});
+          var el = _mkRow({it: item, name: _dispOf(item), pref: _prefOf(item)});
           dropdown.appendChild(el);
           _items.push(el);
           L.DomEvent.on(el, 'mouseover', function(){ _highlight(i); });
@@ -5528,7 +5535,7 @@ select option { background-color: #0f172a; color: #e2e8f0; }
 .astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
 .astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
 .leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
-.leaflet-control-zoom a { background: rgba(15,23,42,0.07) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
+.leaflet-control-zoom a { background: rgba(15,23,42,0.0) !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 0 4px rgba(0,0,0,.8); color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .leaflet-control-zoom a:hover { background: rgba(251,191,36,0.30) !important; }
 /* map bên trong luôn lấp đầy khung iframe (desktop 600px, phone 520px) */
@@ -6326,8 +6333,8 @@ if _scan_r2 and _scan_r2 != "none":
         _region_lbl_tn = _REGION_LABELS.get(_scan_r2.get("region", "kanto"), "Kanto")
         st.markdown(f"""
 <div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
-<div style="
-  position:absolute;top:calc(457px - var(--ms,0px));left:2px;
+<div class="ai-sum" style="
+  position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   width:320px;
   background:rgba(40,5,20,0.12);border:1.5px solid rgba(251,207,232,0.80);
   border-radius:10px;padding:8px 12px;
@@ -6386,8 +6393,8 @@ if _scan_r2 and _scan_r2 != "none":
         _rows_joined = "".join(_rows_html_parts)
         st.markdown(f"""
 <div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
-<div style="
-  position:absolute;top:calc(457px - var(--ms,0px));left:2px;
+<div class="ai-sum" style="
+  position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   width:320px;
   background:rgba(40,15,5,0.12);border:1.5px solid rgba(251,146,36,0.85);
   border-radius:10px;padding:8px 12px;
@@ -6420,8 +6427,8 @@ if _scan_r2 and _scan_r2 != "none":
             _ban_txt = f"{_sr_date2.month}/{_sr_date2.day} : PERFECT NIGHT ({_region_lbl_fb})   {_n_spots} spot{'s' if _n_spots > 1 else ''} / moon {_scan_r2['moon_illum']:.0f}%"
         st.markdown(f"""
 <div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
-<div style="
-  position:absolute;top:calc(557px - var(--ms,0px));left:2px;
+<div class="ai-sum" style="
+  position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   display:inline-flex;align-items:center;
   white-space:nowrap;width:fit-content;
   background:{_ban_bg};border:1.5px solid {_ban_bdr};
@@ -6471,8 +6478,8 @@ elif _scan_r2 == "none":
     _fallback_icon_str = _fallback_icons(_fallback_lbl)
     st.markdown(f"""
 <div style="position:relative;margin-top:calc(-644px + var(--ms,0px));height:0;overflow:visible;z-index:9998;pointer-events:none;">
-<div style="
-  position:absolute;top:calc(557px - var(--ms,0px));left:2px;
+<div class="ai-sum" style="
+  position:absolute;top:calc(584px - var(--ms,0px));left:2px;transform-origin:left bottom;
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;width:fit-content;
   background:rgba(10,14,22,0.12);border:1.5px solid rgba(148,163,184,0.35);
   border-radius:10px;padding:6px 28px 6px 13px;
@@ -6771,6 +6778,8 @@ if _verdict:
     else:
         _date_label = f"{target_date.month}月{target_date.day}日夜{f'({_temp_range_str})' if _temp_range_str else ''}"
 
+    import re as _re_v
+    _ver_bg = _re_v.sub(r"rgba\(([^)]*),\s*[0-9.]+\)", r"rgba(\1,0.10)", str(_verdict["bg"]))
     _warn_speed = "1.1s" if _verdict["anim"] == "blink-warn" else "1.9s"
     _html_label = f"""
 <style>
@@ -6786,7 +6795,7 @@ if _verdict:
   white-space:nowrap;
   box-shadow:0 2px 16px rgba(0,0,0,0.75);
   backdrop-filter:blur(3px);
-  background:{_verdict["bg"]};border:1.5px solid {_verdict["border"]};color:{_verdict["color"]};
+  background:{_ver_bg};border:1.5px solid {_verdict["border"]};color:{_verdict["color"]};
 }}
 .astro-maplabel-top{{ font-size:9px;opacity:0.55;font-weight:600;letter-spacing:0.04em;line-height:1.2; }}
 .astro-maplabel-main{{ display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3; }}
@@ -6987,7 +6996,7 @@ with col_right:
     <div class="metric-card">
         <div style="display:flex;gap:10px;">
             <div style="flex:1;">
-                <span style="color:#94a3b8;font-size:13px;font-weight:bold;text-decoration:underline;text-underline-offset:3px;cursor:pointer;" title="Open moon calendar">🌙 MOON PHASE</span>
+                <span style="color:#94a3b8;font-size:13px;font-weight:bold;text-decoration:underline dotted rgba(148,163,184,.55);text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;" title="Open moon calendar">🌙 MOON PHASE</span>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
                     <img src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
                     <span style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
