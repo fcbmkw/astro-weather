@@ -444,6 +444,13 @@ div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] { margin-top: 14px
 div[data-testid="stDialog"] [data-testid="stColumn"] { min-width: 0 !important; }
 .ai-sum { transform: translateY(-100%) scale(0.6667); max-width: calc((100% - 12px) * 1.5); }
 @media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
+[class*="st-key-sel_source_"] { margin-top: -14px !important; width: 82% !important; }
+[class*="st-key-sel_source_"] [data-baseweb="select"] > div { background: rgba(255,255,255,.07) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; min-height: 30px !important; font-size: 11.5px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+.stTabs [data-baseweb="tab"] { color: #94a3b8 !important; height: 30px; padding: 0 10px; font-size: 13px; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] { color: #6ee7b7 !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: #34d399 !important; }
+.stTabs [data-baseweb="tab-list"] { gap: 2px; }
+.stTabs [data-baseweb="tab-panel"] { padding-top: 6px; }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
@@ -505,8 +512,6 @@ if UI_AURORA:
 .wx-card .wx-table th, .wx-card .wx-table td { border-bottom: 1px solid rgba(209,250,229,.12) !important; }
 .wx-card .wx-table td { color: #ecfdf5 !important; font-weight: 500; }
 .wx-card .wx-table td.wx-th { color: #ecfdf5 !important; }
-.st-key-nav1 button { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 12px !important; box-shadow: none !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
-.st-key-nav1 button::before, .st-key-nav1 button::after { display: none !important; }
 .stMarkdown h3 { letter-spacing: .02em; text-shadow: 0 0 22px rgba(56,189,248,.25); }
 hr { border-color: rgba(148,163,184,.18) !important; }
 div[data-testid="stChatInput"] > div {
@@ -7178,19 +7183,9 @@ with col_right:
             '</div>')
         return _html
 
-    _th_ph = st.empty()   # giữ chỗ: hiện ngay (dữ liệu lần trước hoặc 'loading…'), tính xong ở cuối script
+    _cam_slot = st.container()   # Live Camera (tab Sky | Road) thay cho HIGHLIGHT THIS WEEK; nội dung nạp ở cuối script
 
-    def _th_render():
-        _d = st.session_state.get("_th_week")
-        try:
-            _d = _week_highlight_data(st.session_state.weather_source,
-                                       _night_base_jst.strftime("%Y-%m-%d"))
-            st.session_state._th_week = _d
-        except Exception:
-            pass
-        _th_ph.markdown(_th_html(_d if _d is not None else {}), unsafe_allow_html=True)
 
-    _th_ph.markdown(_th_html(st.session_state.get("_th_week")), unsafe_allow_html=True)
 
 with col_left:
     # CSS động cho 7 nút ngày: màu chữ từng nút (T2–T6 trắng, T7 vàng, CN/lễ đỏ) + nút đang chọn (cam)
@@ -7211,8 +7206,9 @@ with col_left:
         )
     _dyn_parts.append(
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button{{"
-        "background:rgba(52,211,153,.30) !important;border:1px solid rgba(167,243,208,.65) !important;"
-        "box-shadow:0 4px 14px rgba(16,185,129,.28),inset 0 1px 0 rgba(255,255,255,.35) !important;}}"
+        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:#065f46 !important;"
+        "box-shadow:0 3px 0 #065f46,0 7px 16px rgba(16,185,129,.45),0 0 18px rgba(52,211,153,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(6,95,70,.40) !important;}}"
+        f".st-key-nav1 .st-key-dbtn_{_sel_i} button::before{{opacity:1 !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 6px rgba(0,0,0,.45) !important;}}"
     )
     _dyn_btn_css = "<style>" + "".join(_dyn_parts) + "</style>"
@@ -7982,17 +7978,17 @@ _CAM_H = 595   # chiều cao iframe của thẻ camera (ảnh tối đa 420px + 
 _CAM_DOC_TMPL = r"""<!--ANIM--><!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
 html,body{margin:0;padding:0;background:transparent;font-family:sans-serif;}
-.card{box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px 16px;}
+.card{box-sizing:border-box;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 8px 6px;}
 .shot{position:relative;}
 .shot img{width:100%;aspect-ratio:16/9;max-height:420px;object-fit:cover;border-radius:10px;display:block;background:#1e293b;}
 .ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;}
 .pp{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid #475569;border-radius:8px;font-size:12px;padding:4px 10px;cursor:pointer;}
 .cnt{background:rgba(15,23,42,.78);color:#cbd5e1;border-radius:8px;font-size:11px;padding:4px 8px;}
-.bar{height:3px;background:#1e293b;border-radius:2px;margin:6px 0 8px;overflow:hidden;}
+.bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin:5px 0 5px;overflow:hidden;}
 .bar>i{display:block;height:100%;width:0;background:#fb923c;}
-.sub{color:#94a3b8;font-size:12px;margin-bottom:4px;min-height:34px;line-height:17px;}
-.ttl{color:#e2e8f0;font-size:15px;font-weight:700;margin-bottom:8px;}
-.ttl span{color:#64748b;font-weight:500;font-size:12px;}
+.sub{display:none;}
+.ttl{color:#e2e8f0;font-size:12px;font-weight:700;margin-bottom:2px;}
+.ttl span{display:none;}
 </style></head><body>
 <div class="card">
   <div class="shot"><div><img id="im" referrerpolicy="no-referrer" alt="Camera image unavailable"></div>
@@ -8101,9 +8097,8 @@ def _lc_card_html(cam_name, page_path, sub, img_url, ts):
         cfg = {"mode": "static", "frames": [{"s": img_url, "l": _lc_ts_label(ts)}]}
     return _cam_anim_doc(cfg, link, sub, cam_name, "" if cfg["mode"] == "probe" else (_lc_ts_label(ts) if ts else ""), "Open on Weathernews ↗")
 
-st.markdown(f'### 📹 Live Camera near "{_disp_name_html(st.session_state.location_name)}"', unsafe_allow_html=True)
 _lc_kind, _lc_pref = _lc_resolve()
-_lc_card = ("background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px 16px;"
+_lc_card = ("background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 10px;"
             "font-family:sans-serif;")
 _lc_btn = ("display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;"
            "font-weight:700;font-size:13px;padding:7px 14px;border-radius:8px;")
@@ -8539,13 +8534,10 @@ def _cam_render():
     _road_url = (f"https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/"
                  f"?ido={st.session_state.lat:.5f}&keido={st.session_state.lon:.5f}&page=30&zoom=10")
     _lc_lbl = "font-family:sans-serif;font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:6px;"
-    _lc_col_sky, _lc_col_road = st.columns(2)
+    _lc_col_sky, _lc_col_road = st.tabs(["☁️ Sky", "🛣️ Road"])
     with _lc_col_sky:
-        st.markdown(f'<div style="{_lc_lbl}">☁️ SKY CAMERA · Weathernews</div>', unsafe_allow_html=True)
         _cam_show(_sky_html)
     with _lc_col_road:
-        st.markdown(f'<div style="{_lc_lbl}">🛣️ ROAD CAMERA · MLIT 道路情報提供システム</div>',
-                    unsafe_allow_html=True)
         if _rd:
             _cam, _km, _mn, _b, _mime = _rd
             _detail = _RD_DETAIL.format(cid=_cam[0])
@@ -8561,7 +8553,6 @@ def _cam_render():
             else:
                 st.caption("ℹ️ No road camera nearby. / 近くに道路カメラはありません。")
 
-_cam_slot = st.container()     # giữ chỗ đúng vị trí; nội dung nạp ở CUỐI script để không chặn các phần bên dưới
 # ── JMA GPV (weather-gpv.info): 雨量・雲量 — khung cuối trang ─────────────────────────────────────
 # Ảnh: {base}{prefix}{N}.{HH}Z{DD}{MON}{YYYY}.png  (N = 1..; HH = giờ UTC của thời điểm dự báo = giờ khởi đầu + N − 1)
 # Server tải ảnh (http) rồi st.image → trang https không bị chặn mixed-content.
@@ -9282,8 +9273,6 @@ with _cam_slot:
     _cam_render()
 
 # ── TODAY HIGHLIGHT: tính sau cùng để trang hiện ra trước ─────────────────────
-if "_th_render" in globals():
-    _th_render()
 
 # ── Thời tiết đêm nay của mọi địa điểm → menu vùng miền trên map (qua cầu nối parent.__astroWx) ──
 # Dữ liệu được tải nền ngay khi mở web; fragment này đẩy thêm kết quả mới sang menu mỗi vài giây cho tới khi đủ.
