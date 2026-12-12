@@ -311,6 +311,280 @@ LOCATION_DATABASE = {
     "269. Minami-Daito Island 南大東島, Okinawa": [25.8470, 131.2330],
 }
 
+# Quận/huyện/thành phố của từng địa điểm — KHÔNG hiện ra giao diện, chỉ dùng khi user search (vd "miura")
+LOCATION_AREA = {
+    '1. Jogashima 馬の背, Kanagawa': 'Miura-shi',
+    '2. Tateyama ゴルフ場, Chiba': 'Tateyama-shi',
+    '3. Shirahama 白浜の屏風岩, Chiba': 'Minamiboso-shi',
+    '4. Onjuku 大波月海岸, Chiba': 'Onjuku-machi',
+    '5. Isumi 雀島, Chiba': 'Isumi-shi',
+    '6. Manazuru 真鶴岬, Kanagawa': 'Manazuru-machi',
+    '7. Shimoda 灯台, Shizuoka': 'Shimoda-shi',
+    '8. Cape Aiai 愛の鐘, Shizuoka': 'Minamiizu-cho',
+    '9. Matsuzaki 千貫門ビーチ, Shizuoka': 'Matsuzaki-cho',
+    '10. Okuoikojo 奥大井湖上駅展望台, Shizuoka': 'Kawanehon-cho',
+    '11. Asagiri Plateau 朝霧高原, Shizuoka': 'Fujinomiya-shi',
+    '12. Shoji-ko, Yamanashi': 'Fujikawaguchiko-machi',
+    '13. Hanamomo-no-sato, Nagano': 'Achi-mura',
+    '14. Ontake 御嶽山, Nagano': 'Kiso-machi',
+    '15. Kamikochi 上高地, Nagano': 'Matsumoto-shi',
+    '16. Enzan-so 燕山荘/イルカ岩, Nagano': 'Azumino-shi',
+    '17. Utsukushihara 美ヶ原, Nagano': 'Matsumoto-shi',
+    '18. JAXA宇宙アンテナ, Nagano': 'Saku-shi',
+    '19. カラマツの丘 Tsumagoi, Gunma': 'Tsumagoi-mura',
+    '20. Yugama/Shibutoge 渋峠, Gunma': 'Nakanojo-machi',
+    '21. Sakura 上発知のシダレザクラ, Gunma': 'Katashina-mura',
+    '22. Oku-Nikko 湯ノ湖畔, Tochigi': 'Nikko-shi',
+    '23. Hoshinomura 天地人橋, Fukushima': 'Hirata-mura',
+    '24. Azuma-kofuji 浄土平, Fukushima': 'Fukushima-shi',
+    '25. Okama 御釜, Zao, Miyagi': 'Zao-machi',
+    '26. Higashinamekawa 東滑川海浜緑地, Ibaraki': 'Hitachi-shi',
+    '27. Okutama 奥多摩湖, Tokyo': 'Okutama-machi',
+    '28. Choshi Inubosaki 犬吠埼灯台, Chiba': 'Choshi-shi',
+    '29. Kujukuri Beach 九十九里浜, Chiba': 'Kujukuri-machi',
+    '30. Awa Shirahama 安房白浜港灯台, Chiba': 'Minamiboso-shi',
+    '31. Oarai Isosaki 神磯の鳥居, Ibaraki': 'Oarai-machi',
+    '32. Fukuroda Falls 袋田の滝, Ibaraki': 'Daigo-machi',
+    '33. Plateau Satomi プラトーさとみ, Ibaraki': 'Hitachiota-shi',
+    '34. Oze Numata 尾瀬ヶ原, Gunma': 'Katashina-mura',
+    '35. Tanbara Highlands 玉原高原, Gunma': 'Numata-shi',
+    '36. Chichibu Misotsuchi 三十槌氷柱周辺, Saitama': 'Chichibu-shi',
+    '37. Nakatsu Gorge 中津峡, Saitama': 'Chichibu-shi',
+    '38. Kozushima Maehama 前浜海岸, Tokyo': 'Kozushima-mura',
+    '39. Mikurajima Observatory 御蔵島展望地, Tokyo': 'Mikurajima-mura',
+    '40. Hachijojima Nambara 南原千畳岩海岸, Tokyo': 'Hachijo-machi',
+    '41. Yamanakako Panorama 山中湖パノラマ台, Yamanashi': 'Yamanakako-mura',
+    '42. Kiyosato Seisenryo 清泉寮, Yamanashi': 'Hokuto-shi',
+    '43. Shindo Pass 新道峠, Yamanashi': 'Fujikawaguchiko-machi',
+    '44. Nobeyama Radio Observatory 野辺山, Nagano': 'Minamimaki-mura',
+    '45. Takabocchi Highlands 高ボッチ高原, Nagano': 'Shiojiri-shi',
+    '46. Soni Highlands 曽爾高原, Nara': 'Soni-mura',
+    '47. Norikura Tatamidaira 乗鞍畳平, Gifu': 'Takayama-shi',
+    '48. Hirayu Pass 平湯峠, Gifu': 'Takayama-shi',
+    '49. Shinhotaka Ropeway 新穂高, Gifu': 'Takayama-shi',
+    '50. Shirakawago, Gifu': 'Shirakawa-mura',
+    '51. Chirihama Beach 千里浜なぎさドライブウェイ, Ishikawa': 'Hakui-shi',
+    '52. Mikatagoko Rainbow Line 三方五湖, Fukui': 'Mihama-cho',
+    '53. Kumano Oni-ga-jo 鬼ヶ城, Mie': 'Kumano-shi',
+    '54. Daiozaki Lighthouse 大王崎, Mie': 'Shima-shi',
+    '55. Odaigahara Driveway 大台ヶ原, Nara': 'Kamikitayama-mura',
+    '56. Tenkawa Miroku Pass 天川村, Nara': 'Tenkawa-mura',
+    '57. Nishiharima Observatory 西はりま天文台, Hyogo': 'Sayo-cho',
+    '58. Bisei Observatory 美星天文台, Okayama': 'Ibara-shi',
+    '59. Hiruzen Highlands 蒜山高原, Okayama': 'Maniwa-shi',
+    '60. Tottori Sand Dunes 鳥取砂丘, Tottori': 'Tottori-shi',
+    '61. Misasa Onsen 三朝温泉周辺, Tottori': 'Misasa-cho',
+    '62. Akiyoshidai Karst 秋吉台, Yamaguchi': 'Mine-shi',
+    '63. Shikoku Karst 四国カルスト, Ehime': 'Kumakogen-cho',
+    '64. Ashizuri Cape 足摺岬, Kochi': 'Tosashimizu-shi',
+    '65. Sata Cape 佐多岬, Kagoshima': 'Minamiosumi-cho',
+    '66. Aso Kusasenri 草千里ヶ浜, Kumamoto': 'Aso-shi',
+    '67. Daikanbo 大観峰, Kumamoto': 'Aso-shi',
+    '68. Ikitsuki Island 生月島, Nagasaki': 'Hirado-shi',
+    '69. Yobuko Cape Hado 波戸岬, Saga': 'Karatsu-shi',
+    '70. Amaterasu Railway 高千穂, Miyazaki': 'Takachiho-cho',
+    '71. Cape Toi 都井岬, Miyazaki': 'Kushima-shi',
+    '72. Kaimondake 開聞岳周辺, Kagoshima': 'Ibusuki-shi',
+    '73. Yoron Island 百合ヶ浜, Kagoshima': 'Yoron-cho',
+    '74. Ishigaki Hirakubozaki 平久保崎, Okinawa': 'Ishigaki-shi',
+    '75. Tamatorizaki Observatory 玉取崎展望台, Okinawa': 'Ishigaki-shi',
+    '76. Iriomote Hoshizuna Beach 星砂の浜, Okinawa': 'Taketomi-cho',
+    '77. Hateruma Observatory 波照間島, Okinawa': 'Taketomi-cho',
+    '78. Cape Zanpa 残波岬, Okinawa': 'Yomitan-son',
+    '79. Kouri Bridge 古宇利大橋, Okinawa': 'Nakijin-son',
+    '80. Cape Hedo 辺戸岬, Okinawa': 'Kunigami-son',
+    '81. Miyakojima Higashi-Hennazaki 東平安名崎, Okinawa': 'Miyakojima-shi',
+    '82. Kurima Bridge 来間大橋, Okinawa': 'Miyakojima-shi',
+    '83. Aogashima Observatory 青ヶ島展望公園, Tokyo': 'Aogashima-mura',
+    '84. Niijima Habushiura 羽伏浦海岸, Tokyo': 'Niijima-mura',
+    '85. Shikinejima Tomari Beach 泊海岸, Tokyo': 'Niijima-mura',
+    '86. Ogasawara Weather Station 小笠原, Tokyo': 'Ogasawara-mura',
+    '87. Kirigamine Highlands 霧ヶ峰, Nagano': 'Suwa-shi',
+    '88. Shirakoma Pond 白駒池, Nagano': 'Sakuho-machi',
+    '89. Yachiho Plateau 八千穂高原, Nagano': 'Sakuho-machi',
+    '90. Senjojiki Cirque 千畳敷カール, Nagano': 'Komagane-shi',
+    '91. Happo Pond 八方池, Nagano': 'Hakuba-mura',
+    '92. Tsugaike Nature Park 栂池自然園, Nagano': 'Otari-mura',
+    '93. Hakuba Iwatake 白馬岩岳, Nagano': 'Hakuba-mura',
+    '94. Shiga Highlands 志賀高原, Nagano': 'Yamanouchi-machi',
+    '95. Mt. Myoko 妙高高原, Niigata': 'Myoko-shi',
+    '96. Yahiko Skyline 弥彦山, Niigata': 'Yahiko-mura',
+    '97. Senami Coast 瀬波海岸, Niigata': 'Murakami-shi',
+    '98. Gassan Hachigome 月山八合目, Yamagata': 'Tsuruoka-shi',
+    '99. Toriumi Observatory 鳥海山鉾立, Akita': 'Yurihonjo-shi',
+    '100. Cape Tappi 龍飛崎, Aomori': 'Sotogahama-machi',
+    '101. Cape Notoro 能取岬, Hokkaido': 'Abashiri-shi',
+    '102. Lake Mashu 摩周湖, Hokkaido': 'Teshikaga-cho',
+    '103. Bihoro Pass 美幌峠, Hokkaido': 'Bihoro-cho',
+    '104. Lake Kussharo 屈斜路湖, Hokkaido': 'Teshikaga-cho',
+    '105. Cape Kiritappu 霧多布岬, Hokkaido': 'Hamanaka-cho',
+    '106. Cape Erimo 襟裳岬, Hokkaido': 'Erimo-cho',
+    '107. Notsuke Peninsula 野付半島, Hokkaido': 'Betsukai-cho',
+    '108. Lake Saroma サロマ湖, Hokkaido': 'Saroma-cho',
+    '109. Shiretoko Pass 知床峠, Hokkaido': 'Rausu-cho',
+    '110. Cape Kamui 神威岬, Hokkaido': 'Shakotan-cho',
+    '111. Omazaki 大間崎, Aomori': 'Oma-machi',
+    '112. Hotokegaura 仏ヶ浦, Aomori': 'Sai-mura',
+    '113. Lake Towada 十和田湖, Aomori': 'Towada-shi',
+    '114. Hakkoda 八甲田山, Aomori': 'Aomori-shi',
+    '115. Nyuto Onsen 乳頭温泉郷, Akita': 'Senboku-shi',
+    '116. Tazawako 田沢湖, Akita': 'Senboku-shi',
+    '117. Oga Nyudozaki 入道崎, Akita': 'Oga-shi',
+    '118. Jodogahama 浄土ヶ浜, Iwate': 'Miyako-shi',
+    '119. Kitayamazaki 北山崎, Iwate': 'Tanohata-mura',
+    '120. Ryusendo 龍泉洞周辺, Iwate': 'Iwaizumi-cho',
+    '121. Naruko Gorge 鳴子峡, Miyagi': 'Osaki-shi',
+    '122. Izunuma 伊豆沼, Miyagi': 'Tome-shi',
+    '123. Mt. Haguro 羽黒山, Yamagata': 'Tsuruoka-shi',
+    '124. Funagata-yama 船形山展望台, Miyagi': 'Kami-machi',
+    '125. Tadami Bridge 只見線第一橋梁, Fukushima': 'Mishima-machi',
+    '126. Goshikinuma 五色沼, Fukushima': 'Kitashiobara-mura',
+    '127. Inawashiro Lake 猪苗代湖, Fukushima': 'Inawashiro-machi',
+    '128. Amaharashi Coast 雨晴海岸, Toyama': 'Takaoka-shi',
+    '129. Tateyama Murodo 室堂, Toyama': 'Tateyama-machi',
+    '130. Shogawa Gorge 庄川峡, Toyama': 'Nanto-shi',
+    '131. Mitsukejima 見附島, Ishikawa': 'Suzu-shi',
+    '132. Senmaida 白米千枚田, Ishikawa': 'Wajima-shi',
+    '133. Rokkozaki 禄剛崎, Ishikawa': 'Suzu-shi',
+    '134. Hakusan Chokaisanso 白山チブリ尾根避難小屋, Ishikawa': 'Hakusan-shi',
+    '135. Ena Ravine Bridge 恵那峡大橋展望台, Gifu': 'Ena-shi',
+    '136. Daibo Pass 大望峠, Nagano': 'Omachi-shi',
+    '137. Norikura Kogen 乗鞍高原, Nagano': 'Matsumoto-shi',
+    '138. Shirouma Oike 白馬大池, Nagano': 'Otari-mura',
+    '139. Nojimazaki 野島崎, Chiba': 'Minamiboso-shi',
+    '140. Kobentenjima 小弁天島, Chiba': 'Kamogawa-shi',
+    '141. Izumo Hinomisaki 日御碕, Shimane': 'Izumo-shi',
+    '142. Lake Shinji 宍道湖, Shimane': 'Matsue-shi',
+    '143. Hashiguiiwa 橋杭岩, Wakayama': 'Kushimoto-cho',
+    '144. Takeda Castle 竹田城跡, Hyogo': 'Asago-shi',
+    '145. Ine Funaya 伊根の舟屋, Kyoto': 'Ine-cho',
+    '146. Nima Sand Museum 仁摩サンドミュージアム, Shimane': 'Oda-shi',
+    '147. Shionomisaki Cape 潮岬, Wakayama': 'Kushimoto-cho',
+    '148. Nariai-ji Temple 成相寺展望台, Kyoto': 'Miyazu-shi',
+    '149. Kumihama Bay 久美浜湾, Kyoto': 'Kyotango-shi',
+    '150. Kashiwajima 柏島, Kochi': 'Otsuki-cho',
+    '151. Tsunoshima Bridge 角島大橋, Yamaguchi': 'Shimonoseki-shi',
+    '152. Motonosumi Shrine 元乃隅神社, Yamaguchi': 'Nagato-shi',
+    '153. Chichibugahama 父母ヶ浜, Kagawa': 'Mitoyo-shi',
+    '154. Cape Muroto 室戸岬, Kochi': 'Muroto-shi',
+    '155. Ouchi-juku 大内宿, Fukushima': 'Shimogo-machi',
+    '156. Hoshitoge Rice Terraces 星峠の棚田, Niigata': 'Tokamachi-shi',
+    '157. Lake Hibara 桧原湖, Fukushima': 'Kitashiobara-mura',
+    '158. Cape Shiriya 尻屋崎, Aomori': 'Higashidori-mura',
+    '159. Lake Ogawara 小川原湖, Aomori': 'Misawa-shi',
+    '160. Cape Nosappu 納沙布岬, Hokkaido': 'Nemuro-shi',
+    '161. Cape Chikyu 地球岬, Hokkaido': 'Muroran-shi',
+    '162. Lake Onneto オンネトー, Hokkaido': 'Ashoro-cho',
+    '163. Shirogane Blue Pond 青い池, Hokkaido': 'Biei-cho',
+    '164. Cape Esan 恵山岬, Hokkaido': 'Hakodate-shi',
+    '165. Koganezaki 黄金崎, Shizuoka': 'Izu-shi',
+    '166. Gokayama Ainokura 五箇山相倉集落, Toyama': 'Nanto-shi',
+    '167. Mikuni Pass 三国峠, Hokkaido': 'Kamishihoro-cho',
+    '168. Oirase Stream 奥入瀬渓流, Aomori': 'Towada-shi',
+    '169. Tanesashi Coast 種差海岸, Aomori': 'Hachinohe-shi',
+    '170. Kabushima Shrine 蕪島神社, Aomori': 'Hachinohe-shi',
+    '171. Genbikei Gorge 厳美渓, Iwate': 'Ichinoseki-shi',
+    '172. Mt. Kurikoma 栗駒山, Miyagi': 'Kurihara-shi',
+    '173. Tengendai 天元台高原, Yamagata': 'Yonezawa-shi',
+    '174. Bandai-san 磐梯山, Fukushima': 'Kitashiobara-mura',
+    '175. Akan International Crane 釧路湿原, Hokkaido': 'Kushiro-cho',
+    '176. Lake Akan 阿寒湖, Hokkaido': 'Kushiro-shi',
+    '177. Cape Ochiishi 落石岬, Hokkaido': 'Nemuro-shi',
+    '178. Lake Toya 洞爺湖, Hokkaido': 'Toyako-cho',
+    '179. Noboribetsu Jigokudani 登別地獄谷, Hokkaido': 'Noboribetsu-shi',
+    '180. Muroto Geopark 室戸ジオパーク, Kochi': 'Muroto-shi',
+    '181. Sadamisaki Peninsula 佐田岬, Ehime': 'Ikata-cho',
+    '182. Mt. Ishizuchi 石鎚山, Ehime': 'Saijo-shi',
+    '183. Iya Valley 祖谷のかずら橋, Tokushima': 'Miyoshi-shi',
+    '184. Naruto Whirlpools 鳴門海峡, Tokushima': 'Naruto-shi',
+    '185. Mt. Tsurugi 剣山, Tokushima': 'Miyoshi-shi',
+    '186. Sandankyo Gorge 三段峡, Hiroshima': 'Akiota-cho',
+    '187. Tomonoura 鞆の浦, Hiroshima': 'Fukuyama-shi',
+    '188. Sandanbeki 三段壁, Wakayama': 'Shirahama-cho',
+    '189. Nachi Falls 那智の滝, Wakayama': 'Nachikatsuura-cho',
+    '190. Koyasan 高野山奥之院, Wakayama': 'Koya-cho',
+    '191. Amanohashidate 天橋立, Kyoto': 'Miyazu-shi',
+    '192. Kinosaki Onsen 城崎温泉, Hyogo': 'Toyooka-shi',
+    '193. Hyonosen Ridge 氷ノ山, Hyogo': 'Yabu-shi',
+    '194. Shodoshima Olive Park 小豆島, Kagawa': 'Shodoshima-cho',
+    '195. Tsurugi Highlands 剣山スーパー林道, Tokushima': 'Tsurugi-cho',
+    '196. Higashi-Aka Island 渡嘉敷島東阿嘉, Okinawa': 'Tokashiki-son',
+    '197. Shimanto River 四万十川, Kochi': 'Shimanto-shi',
+    '198. Cape Soya 宗谷岬, Hokkaido': 'Wakkanai-shi',
+    '199. Kunimigaoka 国見ヶ丘, Miyazaki': 'Takachiho-cho',
+    '200. Kirishima Shrine 霧島神宮, Kagoshima': 'Kirishima-shi',
+    '201. Yakushima Shiratani 屋久島, Kagoshima': 'Yakushima-cho',
+    '202. Amami Oshima 奄美大島, Kagoshima': 'Amami-shi',
+    '203. Yonaguni Island 与那国島, Okinawa': 'Yonaguni-cho',
+    '204. Iriomote Jungle カヌーツアー, Okinawa': 'Taketomi-cho',
+    '205. Okunoshima Rabbit 大久野島, Hiroshima': 'Takehara-shi',
+    '206. Mitani Valley 三谷峡, Okayama': 'Kibichuo-cho',
+    '207. Uradome Coast 浦富海岸, Tottori': 'Iwami-cho',
+    '208. Izumo Taisha 出雲大社, Shimane': 'Izumo-shi',
+    '209. Nita Pass 仁多峠, Shimane': 'Okuizumo-cho',
+    '210. Oki Islands 隠岐の島, Shimane': 'Okinoshima-cho',
+    '211. Dogo Islands 隠岐・島後, Shimane': 'Okinoshima-cho',
+    '212. Ise Jingu 伊勢神宮, Mie': 'Ise-shi',
+    '213. Observation Tower ガーデンタワー, Yamanashi': 'Fujikawaguchiko-machi',
+    '214. Gujo Hachiman 郡上八幡, Gifu': 'Gujo-shi',
+    '215. Magome-juku 馬籠宿, Gifu': 'Nakatsugawa-shi',
+    '216. Bessan Plateau 別山高原, Ishikawa': 'Hakusan-shi',
+    '217. Eiheiji Temple 永平寺, Fukui': 'Eiheiji-cho',
+    '218. Tojinbo 東尋坊, Fukui': 'Sakai-shi',
+    '219. Lake Biwa Biwako Terrace 琵琶湖, Shiga': 'Otsu-shi',
+    '220. Mt. Ibuki Summit 伊吹山頂, Shiga': 'Maibara-shi',
+    '221. Gozaisho Summit 御在所岳, Mie': 'Komono-cho',
+    '222. Iide Mountains 飯豊連峰, Yamagata': 'Iide-machi',
+    '223. Karasawa Cirque 涸沢カール, Nagano': 'Matsumoto-shi',
+    '224. Dorokyo Gorge 瀞峡, Wakayama': 'Kumano-shi',
+    '225. Awaji Southern Cape 淡路島南端, Hyogo': 'Minamiawaji-shi',
+    '226. Tottori Daisen 大山, Tottori': 'Daisen-cho',
+    '227. Tsuno Plateau 津野山高原, Kochi': 'Tsuno-cho',
+    '228. Kawakami Village 川上村星空, Nara': 'Kawakami-mura',
+    '229. Miyajima 厳島神社, Hiroshima': 'Hatsukaichi-shi',
+    '230. Kintaikyo Bridge 錦帯橋, Yamaguchi': 'Iwakuni-shi',
+    '231. Kotohira-gu 金刀比羅宮, Kagawa': 'Kotohira-cho',
+    '232. Oboke Gorge 大歩危峡, Tokushima': 'Miyoshi-shi',
+    '233. Daisetsuzan Asahidake 大雪山旭岳, Hokkaido': 'Higashikawa-cho',
+    '234. Katsurahama Beach 桂浜, Kochi': 'Kochi-shi',
+    '235. Hinokage Starfield 日之影星空, Miyazaki': 'Hinokage-cho',
+    '236. Sefuri Summit 脊振山頂, Fukuoka': 'Fukuoka-shi',
+    '237. Sefuri Highlands 脊振山系, Saga': 'Saga-shi',
+    '238. Tara Highland 多良岳, Saga': 'Tara-cho',
+    '239. Unzen Nita Pass 雲仙仁田峠, Nagasaki': 'Unzen-shi',
+    '240. Kuju Highlands 久住高原, Oita': 'Taketa-shi',
+    '241. Ichifusa Highland 一房高原, Kumamoto': 'Mizukami-mura',
+    '242. Usuki Stone Buddhas 臼杵石仏, Oita': 'Usuki-shi',
+    '243. Sakurajima East Coast 桜島有村溶岩展望所, Kagoshima': 'Kagoshima-shi',
+    '244. Yanbaru Forest 与那覇岳, Okinawa': 'Kunigami-son',
+    '245. Sefa-utaki 斎場御嶽, Okinawa': 'Nanjo-shi',
+    '246. Cape Manzamo 万座毛, Okinawa': 'Onna-son',
+    '247. Aguni Island 粟国島, Okinawa': 'Aguni-son',
+    '248. Kume Island 久米島, Okinawa': 'Kumejima-cho',
+    '249. Zakimi Castle 座喜味城跡, Okinawa': 'Yomitan-son',
+    '250. Cape Maeda 真栄田岬, Okinawa': 'Onna-son',
+    '251. Isumi Railway Crossing いすみ鉄道第二五之町踏切, Chiba': 'Isumi-shi',
+    '252. Oyama Senmaida 大山千枚田, Chiba': 'Kamogawa-shi',
+    '253. Tonami no Torii 東浪見の鳥居, Chiba': 'Ichinomiya-machi',
+    '254. Asahi Funakawa あさひ舟川「春の四重奏」, Toyama': 'Asahi-machi',
+    '255. Mawaki Ruins 真脇遺跡, Ishikawa': 'Noto-cho',
+    '256. Hoshi no Kanrankan 星の観察館, Ishikawa': 'Hakusan-shi',
+    '257. Hakusan Tenbodai 白山展望台, Ishikawa': 'Hakusan-shi',
+    '258. Shikanotsuno Observatory 鹿角平天文台, Fukushima': 'Tanagura-machi',
+    '259. Koriyama Nunobiki Wind Farm 郡山布引風の高原, Fukushima': 'Koriyama-shi',
+    '260. Bandaisan Viewpoint 磐梯山眺望箇所, Fukushima': 'Kitashiobara-mura',
+    '261. Kaneyama Fureai Square かねやまふれあい広場, Fukushima': 'Kaneyama-machi',
+    '262. Ueno Sky Bridge 上野スカイブリッジ, Gunma': 'Ueno-mura',
+    '263. Kurabuchi Children くらぶちこども天文台, Gunma': 'Takasaki-shi',
+    '264. Kozumaki Ranch Observatory 神津牧場天文台, Gunma': 'Shimonita-machi',
+    '265. Takane Observatory 高根展望台, Gunma': 'Numata-shi',
+    '266. Okutadami Dam 奥只見ダム, Niigata': 'Uonuma-shi',
+    '267. Oshima Mihara-yama 三原山頂上, Tokyo': 'Oshima-machi',
+    '268. Oshima Habu Port 波浮港, Tokyo': 'Oshima-machi',
+    '269. Minami-Daito Island 南大東島, Okinawa': 'Minamidaito-son',
+}
+
+
 st.set_page_config(page_title="Astro Map Pro", page_icon="🌌", layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown("""
@@ -4826,7 +5100,7 @@ _KANJI_ALIAS = {
 }
 
 _loc_js_list = _json.dumps([
-    {"name": name, "lat": coords[0], "lon": coords[1]}
+    {"name": name, "lat": coords[0], "lon": coords[1], "area": LOCATION_AREA.get(name, "")}
     for name, coords in LOCATION_DATABASE.items()
 ])
 _kanji_alias_js = _json.dumps(_KANJI_ALIAS, ensure_ascii=False)
@@ -5368,7 +5642,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         }
 
         var results = _DB.filter(function(item){
-          var nl = item.name.toLowerCase();
+          var nl = item.name.toLowerCase() + ' ' + (item.area || '').toLowerCase();
           if (nl.indexOf(q) !== -1) return true;
           for (var i = 0; i < translations.length; i++) {
             if (nl.indexOf(translations[i]) !== -1) return true;
@@ -7106,8 +7380,8 @@ with col_right:
             <div style="flex:1;">
                 <span style="color:#94a3b8;font-size:13px;font-weight:bold;text-decoration:underline dotted rgba(148,163,184,.55);text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;" title="Open moon calendar">🌙 MOON PHASE</span>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
-                    <img src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
-                    <span style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
+                    <img class="moonpct-img" src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
+                    <span class="moonpct-val" style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
                 </div>
             </div>
             <div style="flex:1;border-left:1px solid #334155;padding-left:10px;">
@@ -7292,7 +7566,7 @@ with col_left:
         )
     _dyn_parts.append(
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button{{"
-        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:#065f46 !important;"
+        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:rgba(167,243,208,.85) !important;"
         "box-shadow:0 3px 0 #065f46,0 7px 16px rgba(16,185,129,.45),0 0 18px rgba(52,211,153,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(6,95,70,.40) !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button::before{{opacity:1 !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 6px rgba(0,0,0,.45) !important;}}"
@@ -7873,7 +8147,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)tick
         '#sc{scrollbar-width:thin;scrollbar-color:#475569 #0f172a;}'
         '#sc::-webkit-scrollbar{height:8px;}#sc::-webkit-scrollbar-thumb{background:#475569;border-radius:4px;}'
         '</style></head><body>' + _csc_html + '<script>' + _csc_js + '</script></body></html>')
-    _csc_components.html(_csc_doc, height=272)
+    _csc_components.html(_csc_doc, height=212)
 else:
     st.caption("Clear Sky Forecast: weather data unavailable.")
 
@@ -9331,6 +9605,18 @@ _SKY_ICON_JS = """
       var p = function(n){ return (n < 10 ? '0' : '') + n; };
       var d = new Date(t);
       var str = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':00';
+      try {
+        var mm = window.__moonMap; if (mm) {
+          var nd = new Date(t - 12 * 3600 * 1000);
+          var key = nd.getUTCFullYear() + '-' + p(nd.getUTCMonth() + 1) + '-' + p(nd.getUTCDate());
+          var e = mm[key];
+          if (e && window.__moonKey !== key) {
+            window.__moonKey = key;
+            document.querySelectorAll('.moonpct-val').forEach(function(el){ el.textContent = e[0] + '%'; });
+            document.querySelectorAll('.moonpct-img').forEach(function(el){ el.src = 'data:image/svg+xml;base64,' + e[1]; });
+          }
+        }
+      } catch (e2) {}
       u['images[0].x'] = str; u['images[0].y'] = s; u['images[1].x'] = str; u['images[1].y'] = m;
       gd.__skyBusy = 1;
       Plotly.relayout(gd, u).then(function(){ gd.__skyBusy = 0; }, function(){ gd.__skyBusy = 0; });
@@ -9354,6 +9640,15 @@ _SKY_ICON_JS = """
 })();
 """
 _sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h), target_date)
+import datetime as _dtm
+_moon_map = {}
+for _k in range(-7, 8):
+    try:
+        _dk = target_date + _dtm.timedelta(days=_k)
+        _moon_map[_dk.strftime("%Y-%m-%d")] = [get_moon_phase_percent(_dk)[0], _moon_img_b64(_dk)]
+    except Exception:
+        pass
+_mkw_comp.html("<script>(function(){try{var P=window.parent;P.__moonMap=" + _json_sel.dumps(_moon_map) + ";P.__moonKey=null;}catch(e){}})();</script>", height=0)
 _mkw_comp.html("<script>(function(){try{var P=window.parent;if(P.__skyIconBind)return;var s=P.document.createElement('script');s.textContent=" + _json_sel.dumps(_SKY_ICON_JS).replace('</', '<\\/') + ";P.document.head.appendChild(s);}catch(e){}})();</script>", height=0)
 
 # Legend note
