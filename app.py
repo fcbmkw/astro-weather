@@ -5331,11 +5331,13 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       function _closePanel(){ if (_panelOpen) _setPanel(false); }
       L.DomEvent.on(tog, 'click', function(){ _setPanel(!_panelOpen); });
       L.DomEvent.on(icon, 'click', function(){ if (!_panelOpen) _setPanel(true); });
-      L.DomEvent.on(inp, 'blur', function(){ setTimeout(_vis, 150); });
-      L.DomEvent.on(inp, 'focus', _vis);
+      // Điện thoại: đang gõ search thì ẩn khung PERFECT NIGHT (khung này che mất chữ trong ô search)
+      function _typing(on){ try { window.parent.document.body.classList.toggle('astro-typing', !!on && map.getSize().x <= 600); } catch (e) {} }
+      L.DomEvent.on(inp, 'blur', function(){ _typing(false); setTimeout(_vis, 150); });
+      L.DomEvent.on(inp, 'focus', function(){ _typing(true); _vis(); });
       L.DomEvent.on(inp, 'input', _vis);
       _vis();
-      try { window.parent.document.body.classList.remove('astro-menu-open'); } catch (e) {}
+      try { window.parent.document.body.classList.remove('astro-menu-open'); } catch (e) {} try { window.parent.document.body.classList.remove('astro-typing'); } catch (e) {}
       map.whenReady(function(){ setTimeout(function(){ try {
         var _P0 = window.parent, _first = !_P0.__astroMenuInit; _P0.__astroMenuInit = true;
         if (_first) _setPanel(true);
@@ -7247,6 +7249,7 @@ if _verdict:
   backdrop-filter:blur(3px);
   background:{_ver_bg};border:1.5px solid {_verdict["border"]};color:{_verdict["color"]};
 }}
+body.astro-typing .astro-maplabel{{ opacity:0 !important;visibility:hidden; }}
 .astro-maplabel-top{{ font-size:9px;opacity:0.55;font-weight:600;letter-spacing:0.04em;line-height:1.2; }}
 .astro-maplabel-main{{ display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3; }}
 .astro-maplabel-stars{{ font-size:11px;opacity:0.85;letter-spacing:1px; }}
@@ -9569,7 +9572,7 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
                              showscale=False, hoverinfo="skip", xgap=0, ygap=0))
 
     # Moon, Sun: đường LIỀN
-    fig.add_trace(go.Scatter(x=X, y=series["Moon"], mode="lines", name="🌙 Moon", hoverinfo="skip",
+    fig.add_trace(go.Scatter(x=X, y=series["Moon"], mode="lines", name=f"🌙 Moon {get_moon_phase_percent(moon_date)[0]}%", hoverinfo="skip",
                              line=dict(color="#fbbf24", width=4), fill="tozeroy", fillcolor="rgba(251,191,36,0.20)"))
     fig.add_trace(go.Scatter(x=X, y=series["Sun"], mode="lines", name="☀️ Sun", hoverinfo="skip",
                              line=dict(color="#38bdf8", width=4)))
@@ -9631,7 +9634,8 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0,
                     font=dict(color="#cbd5e1"), bgcolor="rgba(0,0,0,0)"),
         margin=dict(l=4, r=4, t=40, b=4), hovermode=False, dragmode="pan",
-        uirevision=f"sky-{lat:.3f}-{lon:.3f}")
+        uirevision=f"sky-{lat:.3f}-{lon:.3f}",
+        meta=dict(home=[view_a.isoformat(), view_b.isoformat()]))
     st.plotly_chart(fig, use_container_width=True,
                     config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False,
                             "showAxisDragHandles": False, "staticPlot": False})
@@ -9680,20 +9684,49 @@ _SKY_ICON_JS = """
           var e = mm[key];
           if (e && window.__moonKey !== key) {
             window.__moonKey = key;
-            document.querySelectorAll('.moonpct-val').forEach(function(el){ el.textContent = e[0] + '%'; });
             window.__moonRing = 'data:image/svg+xml;base64,' + e[2];
-            document.querySelectorAll('.moonpct-img').forEach(function(el){ el.src = 'data:image/svg+xml;base64,' + e[1]; });
+            window.__moonPctTxt = e[0] + '%';
           }
         }
       } catch (e2) {}
       if (window.__moonRing && window.__moonRingSet !== window.__moonRing) { u['images[1].source'] = window.__moonRing; window.__moonRingSet = window.__moonRing; }
+      if (window.__moonPctTxt) {
+        var mi = -1; gd.data.forEach(function(dd, i){ if (dd.name && dd.name.indexOf('Moon') >= 0) mi = i; });
+        var nm = '🌙 Moon ' + window.__moonPctTxt;
+        if (mi >= 0 && gd.data[mi].name !== nm) { try { Plotly.restyle(gd, {name: nm}, [mi]); } catch (e3) {} }
+      }
       u['images[0].x'] = str; u['images[0].y'] = s; u['images[1].x'] = str; u['images[1].y'] = m;
       gd.__skyBusy = 1;
       Plotly.relayout(gd, u).then(function(){ gd.__skyBusy = 0; }, function(){ gd.__skyBusy = 0; });
     } catch (e) { gd.__skyBusy = 0; }
   }
+  function syncHome(gd){
+    try {
+      var host = gd.parentElement; if (!host) return;
+      var b = host.querySelector('.sky-home');
+      if (!b) {
+        host.style.position = 'relative';
+        b = document.createElement('button'); b.type = 'button'; b.className = 'sky-home'; b.textContent = '⌂';
+        b.title = 'Về hôm nay / Back to now';
+        b.style.cssText = 'position:absolute;top:8px;right:8px;z-index:20;width:28px;height:24px;padding:0;line-height:22px;'
+          + 'font-size:16px;color:#e2e8f0;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.28);border-radius:8px;'
+          + '-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);cursor:pointer;transition:opacity .2s;';
+        b.onclick = function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var h = gd.layout && gd.layout.meta && gd.layout.meta.home;
+          if (h) Plotly.relayout(gd, {'xaxis.range': [h[0], h[1]]});
+        };
+        host.appendChild(b);
+      }
+      var home = gd.layout && gd.layout.meta && gd.layout.meta.home;
+      var r = gd._fullLayout && gd._fullLayout.xaxis && gd._fullLayout.xaxis.range;
+      var away = !!(home && r && Math.abs(ms(r[0]) - ms(home[0])) > 6 * 60 * 1000);
+      b.style.opacity = away ? '1' : '0.3'; b.style.pointerEvents = away ? 'auto' : 'none';
+    } catch (e) {}
+  }
   function bind(gd){
     if (gd.__skyBound) return; gd.__skyBound = 1;
+    gd.on('plotly_relayout', function(){ syncHome(gd); });
     var q = 0;
     function sched(ev){
       if (gd.__skyBusy) return;
@@ -9704,7 +9737,7 @@ _SKY_ICON_JS = """
   }
   setInterval(function(){
     try {
-      document.querySelectorAll('.js-plotly-plot').forEach(function(gd){ if (isSky(gd)) bind(gd); });
+      document.querySelectorAll('.js-plotly-plot').forEach(function(gd){ if (isSky(gd)) { bind(gd); syncHome(gd); } });
     } catch (e) {}
   }, 1500);
 })();
