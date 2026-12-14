@@ -2628,58 +2628,15 @@ def _current_temp(lat3: float, lon3: float):
             break
         except Exception as e:
             _err = e
+            if "429" in str(e):          # bị giới hạn tần suất: thử lại ngay chỉ làm tệ hơn
+                break
             time.sleep(0.8)
     else:
         raise _err
     return {"t": float(c["temperature_2m"]), "feels": c.get("apparent_temperature"), "time": str(c.get("time", "")),
             "code": c.get("weather_code"), "day": c.get("is_day", 1), "elev": r.json().get("elevation")}
 
-# ── Đối chiếu THỰC TẾ: trạm quan trắc AMeDAS (JMA) gần nhất → nhiệt độ đo được, quy về độ cao của điểm ──
-@st.cache_data(ttl=86400, show_spinner=False)
-def _amedas_table():
-    r = requests.get("https://www.jma.go.jp/bosai/amedas/const/amedastable.json", timeout=8)
-    r.raise_for_status()
-    out = {}
-    for k, v in r.json().items():
-        try:
-            out[k] = (v["lat"][0] + v["lat"][1] / 60.0, v["lon"][0] + v["lon"][1] / 60.0, float(v.get("alt") or 0),
-                      v.get("kjName") or v.get("enName") or k)
-        except Exception:
-            continue
-    return out
-
-@st.cache_data(ttl=300, show_spinner=False)
-def _amedas_obs():
-    t = requests.get("https://www.jma.go.jp/bosai/amedas/data/latest_time.txt", timeout=6).text.strip()
-    key = re.sub(r"\D", "", t)[:14]            # 2026-12-14T20:50:00+09:00 -> 20261214205000
-    r = requests.get(f"https://www.jma.go.jp/bosai/amedas/data/map/{key}.json", timeout=8)
-    r.raise_for_status()
-    return key, r.json()
-
-def _amedas_check(lat, lon, elev, model_t):
-    """Trạm AMeDAS gần nhất (≤25 km, chênh độ cao ≤500 m, có số đo nhiệt độ). Trả None nếu không có / lỗi mạng."""
-    try:
-        tbl = _amedas_table(); key, obs = _amedas_obs()
-        best = None
-        for sid, (la, lo, alt, nm) in tbl.items():
-            tv = (obs.get(sid) or {}).get("temp")
-            if not tv or tv[0] is None:
-                continue
-            km = ((la - lat) * 111.0) ** 2 + ((lo - lon) * 111.0 * math.cos(math.radians(lat))) ** 2
-            km = km ** 0.5
-            if km > 25 or (elev is not None and abs(alt - elev) > 500):
-                continue
-            sc = km + (abs(alt - elev) / 40.0 if elev is not None else 0)
-            if best is None or sc < best[0]:
-                best = (sc, km, alt, nm, float(tv[0]))
-        if not best:
-            return None
-        _, km, alt, nm, t = best
-        t_here = t - 0.0065 * (elev - alt) if elev is not None else t          # quy về độ cao của điểm (gradient 0.65°C/100 m)
-        return {"name": nm, "km": km, "alt": alt, "obs": t, "here": t_here, "diff": model_t - t_here,
-                "hhmm": f"{key[8:10]}:{key[10:12]}"}
-    except Exception:
-        return None
+_TEMP_LAST = {}   # (lat3, lon3) -> lần đọc nhiệt độ hiện tại thành công gần nhất (dùng khi API báo 429/lỗi)
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _wx_backfill_past(lat, lon):
@@ -7458,26 +7415,47 @@ _sky_temp_fragment = st.fragment(run_every="10m") if hasattr(st, "fragment") els
 @_sky_temp_fragment
 def _sky_temp_card(lat3, lon3, left_html):
     """Khung: [SKY QUALITY | TEMPERATURE]. Chạy lại mỗi 10 phút (không tải lại cả trang)."""
+    _fb_note = ""
     try:
-        d = _current_temp(lat3, lon3)
+        try:
+            d = _current_temp(lat3, lon3)
+            _TEMP_LAST[(lat3, lon3)] = d
+        except Exception:
+            d = _TEMP_LAST.get((lat3, lon3))            # 1) lần đọc thành công gần nhất
+            if d is not None:
+                _fb_note = " · last reading"
+            else:                                        # 2) số ước tính từ dữ liệu dự báo đã tải sẵn cho menu
+                _sm = None
+                for _k, _v in list(_wx_sum_store().items()):     # khoá lưu theo toạ độ gốc: tìm điểm gần nhất (<0.01°)
+                    try:
+                        _la, _lo = _k.split(",")
+                        if abs(float(_la) - lat3) < 0.01 and abs(float(_lo) - lon3) < 0.01:
+                            _sm = _v; break
+                    except Exception:
+                        pass
+                if not _sm:
+                    raise
+                _cd = {"clear": 0, "partly": 2, "cloudy": 3, "rain": 61, "snow": 71}.get(_sm[2])
+                d = {"t": float(_sm[0]), "feels": None, "time": "", "code": _cd, "day": 0}
+                _fb_note = "≈ forecast value"
         _tv = d["t"]
         _icon = _wx_icon(d.get("code"), d.get("day", 1)) if d.get("code") is not None else ""
         _col = "#93c5fd" if _tv < 5 else ("#fbbf24" if _tv < 25 else "#fb923c")
         _feels = f"Feels {round(float(d['feels']))}° · " if d.get("feels") is not None else ""
         _hhmm = d["time"][11:16] if len(d["time"]) >= 16 else ""
         _big = f'{_tv:.1f}°C'
-        _small = f'{_feels}{_hhmm}'
-        _am = _amedas_check(lat3, lon3, d.get("elev"), _tv)
-        if _am:
-            _dc = "#fca5a5" if abs(_am["diff"]) >= 2 else "#94a3b8"
-            _small += (f'<br><span title="Nhiệt độ đo thực tế tại trạm AMeDAS gần nhất, quy về độ cao của điểm này (−0.65°C/100 m)" '
-                       f'style="color:{_dc};">📡 {_am["name"]} {_am["alt"]:.0f} m · {_am["km"]:.0f} km: {_am["obs"]:.1f}° '
-                       f'→ ≈{_am["here"]:.1f}° here ({_am["diff"]:+.1f}° model)</span>')
+        if _tv < 0:   # dưới 0°C: số nhấp nháy — 0°C chậm (2.4 s), càng lạnh càng nhanh, từ −20°C trở xuống nhanh nhất (0.35 s)
+            _dur = max(0.35, 2.4 + _tv * (2.05 / 20.0))
+            _blink = f"animation:tempblink {_dur:.2f}s ease-in-out infinite;"
+        else:
+            _blink = ""
+        _small = f'{_feels}{_hhmm}{_fb_note}'
     except Exception as _e_tmp:
-        _col, _big, _icon = "#64748b", "--", ""
+        _col, _big, _icon, _blink = "#64748b", "--", "", ""
         _small = f"unavailable ({type(_e_tmp).__name__}: {str(_e_tmp)[:60]})"
     _bl = "border-left:1px solid #334155;padding-left:10px;" if left_html else ""
     st.markdown(f"""
+        <style>@keyframes tempblink {{0%,100%{{opacity:1}}50%{{opacity:0.2}}}}</style>
         <div class="metric-card">
             <div style="display:flex;gap:10px;">
                 {left_html}
@@ -7485,7 +7463,7 @@ def _sky_temp_card(lat3, lon3, left_html):
                     <span style="color:#94a3b8;font-size:12px;font-weight:bold;white-space:nowrap;">🌡️ TEMPERATURE NOW</span>
                     <div style="display:flex;align-items:center;gap:6px;margin-top:5px;line-height:1.2;">
                         <span style="font-size:28px;">{_icon}</span>
-                        <span style="font-size:28px;font-weight:bold;color:{_col};">{_big}</span>
+                        <span style="font-size:28px;font-weight:bold;color:{_col};{_blink}">{_big}</span>
                     </div>
                     <div style="font-size:12px;color:#94a3b8;margin-top:3px;">{_small}</div>
                 </div>
