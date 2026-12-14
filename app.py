@@ -2616,12 +2616,21 @@ def _half_star_html(v):
 @st.cache_data(ttl=600, show_spinner=False)
 def _current_temp(lat3: float, lon3: float):
     """Nhiệt độ 2 m hiện tại tại toạ độ (lỗi → raise, cache_data không lưu lỗi)."""
-    r = requests.get("https://api.open-meteo.com/v1/forecast",
-                     params={"latitude": lat3, "longitude": lon3,
-                             "current": "temperature_2m,apparent_temperature,weather_code,is_day", "timezone": "auto"},
-                     timeout=6)
-    r.raise_for_status()
-    c = r.json()["current"]
+    _err = None
+    for _try in range(2):                                   # thử lại 1 lần (Open-Meteo đôi khi chậm / 429 thoáng qua)
+        try:
+            r = requests.get("https://api.open-meteo.com/v1/forecast",
+                             params={"latitude": lat3, "longitude": lon3,
+                                     "current": "temperature_2m,apparent_temperature,weather_code,is_day", "timezone": "auto"},
+                             timeout=8)
+            r.raise_for_status()
+            c = r.json()["current"]
+            break
+        except Exception as e:
+            _err = e
+            time.sleep(0.8)
+    else:
+        raise _err
     return {"t": float(c["temperature_2m"]), "feels": c.get("apparent_temperature"), "time": str(c.get("time", "")),
             "code": c.get("weather_code"), "day": c.get("is_day", 1), "elev": r.json().get("elevation")}
 
@@ -7464,8 +7473,9 @@ def _sky_temp_card(lat3, lon3, left_html):
             _small += (f'<br><span title="Nhiệt độ đo thực tế tại trạm AMeDAS gần nhất, quy về độ cao của điểm này (−0.65°C/100 m)" '
                        f'style="color:{_dc};">📡 {_am["name"]} {_am["alt"]:.0f} m · {_am["km"]:.0f} km: {_am["obs"]:.1f}° '
                        f'→ ≈{_am["here"]:.1f}° here ({_am["diff"]:+.1f}° model)</span>')
-    except Exception:
-        _col, _big, _small, _icon = "#64748b", "--", "unavailable", ""
+    except Exception as _e_tmp:
+        _col, _big, _icon = "#64748b", "--", ""
+        _small = f"unavailable ({type(_e_tmp).__name__}: {str(_e_tmp)[:60]})"
     _bl = "border-left:1px solid #334155;padding-left:10px;" if left_html else ""
     st.markdown(f"""
         <div class="metric-card">
