@@ -8411,7 +8411,7 @@ _CAM_DOC_TMPL = r"""<!--ANIM--><!DOCTYPE html><html><head><meta charset="utf-8">
 html,body{margin:0;padding:0;height:100%;background:transparent;font-family:sans-serif;overflow:hidden;}
 .card{box-sizing:border-box;background:rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:6px;height:100vh;display:flex;flex-direction:column;}
 .shot{position:relative;flex:1;min-height:0;}
-.shot>div{height:100%;}
+.shot>div:not(.sub){height:100%;}
 .shot img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;background:#1e293b;}
 .ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;}
 .ctl{display:none !important;}
@@ -8419,15 +8419,15 @@ html,body{margin:0;padding:0;height:100%;background:transparent;font-family:sans
 .cnt{background:rgba(15,23,42,.78);color:#cbd5e1;border-radius:8px;font-size:11px;padding:4px 8px;}
 .bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin:5px 0 0;overflow:hidden;flex:none;}
 .bar>i{display:block;height:100%;width:0;background:#fb923c;}
-.sub{display:block;order:-1;flex:none;font-size:10.5px;color:#cbd5e1;padding:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sub{display:block;position:absolute;top:12px;left:14px;right:14px;z-index:3;pointer-events:none;font-size:10.5px;color:rgba(255,255,255,.92);text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ttl{display:none;}
 .ttl span{display:none;}
 </style></head><body>
 <div class="card">
-  <div class="shot"><div><img id="im" referrerpolicy="no-referrer" alt="Camera image unavailable"></div>
+  <div class="shot"><div class="sub">__SUB__</div><div><img id="im" referrerpolicy="no-referrer" alt="Camera image unavailable"></div>
     <div class="ctl" id="ctl" style="display:none"><span id="cnt" style="display:none"></span><button class="pp" id="pp" type="button">❚❚</button></div></div>
   <div class="bar"><i id="bar"></i></div>
-  <div class="sub">__SUB__</div>
+  
   <div class="ttl">__TITLE__<span> · <b id="st" style="font-weight:500">__STAMP__</b></span></div>
   __EXTRA__
 </div>
@@ -8505,7 +8505,7 @@ def _is_mobile_ua():
         return False
     return ("iphone" in _ua) or ("android" in _ua and "mobile" in _ua)
 
-_CAM_FIX_H = 250   # cùng chiều cao cho cả tab Sky và Road
+_CAM_FIX_H = 232   # cùng chiều cao cho cả tab Sky và Road
 
 def _cam_show(content, kind="sky"):
     if isinstance(content, str) and content.startswith("<!--ANIM-->"):
