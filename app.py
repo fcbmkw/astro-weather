@@ -7423,7 +7423,7 @@ def _sky_temp_card(lat3, lon3, left_html):
         except Exception:
             d = _TEMP_LAST.get((lat3, lon3))            # 1) lần đọc thành công gần nhất
             if d is not None:
-                _fb_note = " · last reading"
+                _fb_note = ""
             else:                                        # 2) số ước tính từ dữ liệu dự báo đã tải sẵn cho menu
                 _sm = None
                 for _k, _v in list(_wx_sum_store().items()):     # khoá lưu theo toạ độ gốc: tìm điểm gần nhất (<0.01°)
@@ -7437,14 +7437,14 @@ def _sky_temp_card(lat3, lon3, left_html):
                     raise
                 _cd = {"clear": 0, "partly": 2, "cloudy": 3, "rain": 61, "snow": 71}.get(_sm[2])
                 d = {"t": float(_sm[0]), "feels": None, "time": "", "code": _cd, "day": 0}
-                _fb_note = "≈ forecast value"
+                _fb_note = ""
         _tv = d["t"]
         _icon = _wx_icon(d.get("code"), d.get("day", 1)) if d.get("code") is not None else ""
         _col = "#93c5fd" if _tv < 5 else ("#fbbf24" if _tv < 25 else "#fb923c")
-        _feels = f"Feels {round(float(d['feels']))}° · " if d.get("feels") is not None else ""
+        _feels = f"Feels like {round(float(d['feels']))}° · " if d.get("feels") is not None else ""
         _hhmm = d["time"][11:16] if len(d["time"]) >= 16 else ""
         _big = f'{_tv:.1f}°C'
-        if _tv < 0:   # dưới 0°C: số nhấp nháy — 0°C chậm (2.4 s), càng lạnh càng nhanh, từ −20°C trở xuống nhanh nhất (0.35 s)
+        if _tv <= 0:   # dưới 0°C: số nhấp nháy — 0°C chậm (2.4 s), càng lạnh càng nhanh, từ −20°C trở xuống nhanh nhất (0.35 s)
             _dur = max(0.35, 2.4 + _tv * (2.05 / 20.0))
             _blink = f"animation:tempblink {_dur:.2f}s ease-in-out infinite;"
         else:
@@ -7455,7 +7455,7 @@ def _sky_temp_card(lat3, lon3, left_html):
         _small = f"unavailable ({type(_e_tmp).__name__}: {str(_e_tmp)[:60]})"
     _bl = "border-left:1px solid #334155;padding-left:10px;" if left_html else ""
     st.markdown(f"""
-        <style>@keyframes tempblink {{0%,100%{{opacity:1}}50%{{opacity:0.2}}}}</style>
+        <style>@keyframes tempblink {{0%,100%{{opacity:1;text-shadow:0 0 6px #facc15,0 0 14px rgba(250,204,21,.85),0 0 26px rgba(250,204,21,.5)}}50%{{opacity:.35;text-shadow:0 0 2px rgba(250,204,21,.3)}}}}</style>
         <div class="metric-card">
             <div style="display:flex;gap:10px;">
                 {left_html}
