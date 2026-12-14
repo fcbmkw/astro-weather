@@ -2623,7 +2623,54 @@ def _current_temp(lat3: float, lon3: float):
     r.raise_for_status()
     c = r.json()["current"]
     return {"t": float(c["temperature_2m"]), "feels": c.get("apparent_temperature"), "time": str(c.get("time", "")),
-            "code": c.get("weather_code"), "day": c.get("is_day", 1)}
+            "code": c.get("weather_code"), "day": c.get("is_day", 1), "elev": r.json().get("elevation")}
+
+# ── Đối chiếu THỰC TẾ: trạm quan trắc AMeDAS (JMA) gần nhất → nhiệt độ đo được, quy về độ cao của điểm ──
+@st.cache_data(ttl=86400, show_spinner=False)
+def _amedas_table():
+    r = requests.get("https://www.jma.go.jp/bosai/amedas/const/amedastable.json", timeout=8)
+    r.raise_for_status()
+    out = {}
+    for k, v in r.json().items():
+        try:
+            out[k] = (v["lat"][0] + v["lat"][1] / 60.0, v["lon"][0] + v["lon"][1] / 60.0, float(v.get("alt") or 0),
+                      v.get("kjName") or v.get("enName") or k)
+        except Exception:
+            continue
+    return out
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _amedas_obs():
+    t = requests.get("https://www.jma.go.jp/bosai/amedas/data/latest_time.txt", timeout=6).text.strip()
+    key = re.sub(r"\D", "", t)[:14]            # 2026-12-14T20:50:00+09:00 -> 20261214205000
+    r = requests.get(f"https://www.jma.go.jp/bosai/amedas/data/map/{key}.json", timeout=8)
+    r.raise_for_status()
+    return key, r.json()
+
+def _amedas_check(lat, lon, elev, model_t):
+    """Trạm AMeDAS gần nhất (≤25 km, chênh độ cao ≤500 m, có số đo nhiệt độ). Trả None nếu không có / lỗi mạng."""
+    try:
+        tbl = _amedas_table(); key, obs = _amedas_obs()
+        best = None
+        for sid, (la, lo, alt, nm) in tbl.items():
+            tv = (obs.get(sid) or {}).get("temp")
+            if not tv or tv[0] is None:
+                continue
+            km = ((la - lat) * 111.0) ** 2 + ((lo - lon) * 111.0 * math.cos(math.radians(lat))) ** 2
+            km = km ** 0.5
+            if km > 25 or (elev is not None and abs(alt - elev) > 500):
+                continue
+            sc = km + (abs(alt - elev) / 40.0 if elev is not None else 0)
+            if best is None or sc < best[0]:
+                best = (sc, km, alt, nm, float(tv[0]))
+        if not best:
+            return None
+        _, km, alt, nm, t = best
+        t_here = t - 0.0065 * (elev - alt) if elev is not None else t          # quy về độ cao của điểm (gradient 0.65°C/100 m)
+        return {"name": nm, "km": km, "alt": alt, "obs": t, "here": t_here, "diff": model_t - t_here,
+                "hhmm": f"{key[8:10]}:{key[10:12]}"}
+    except Exception:
+        return None
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _wx_backfill_past(lat, lon):
@@ -7411,6 +7458,12 @@ def _sky_temp_card(lat3, lon3, left_html):
         _hhmm = d["time"][11:16] if len(d["time"]) >= 16 else ""
         _big = f'{_tv:.1f}°C'
         _small = f'{_feels}{_hhmm}'
+        _am = _amedas_check(lat3, lon3, d.get("elev"), _tv)
+        if _am:
+            _dc = "#fca5a5" if abs(_am["diff"]) >= 2 else "#94a3b8"
+            _small += (f'<br><span title="Nhiệt độ đo thực tế tại trạm AMeDAS gần nhất, quy về độ cao của điểm này (−0.65°C/100 m)" '
+                       f'style="color:{_dc};">📡 {_am["name"]} {_am["alt"]:.0f} m · {_am["km"]:.0f} km: {_am["obs"]:.1f}° '
+                       f'→ ≈{_am["here"]:.1f}° here ({_am["diff"]:+.1f}° model)</span>')
     except Exception:
         _col, _big, _small, _icon = "#64748b", "--", "unavailable", ""
     _bl = "border-left:1px solid #334155;padding-left:10px;" if left_html else ""
