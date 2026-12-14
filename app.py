@@ -8157,15 +8157,15 @@ def _csc_build_html(hourly, lat, lon, utc_off_s, target_dt, now_local):
     p.append('</div></div>')  # grid + wide; cuộn kết thúc ở đây
     p.append('</div>')  # đóng #sc
 
-    p.append('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;'
+    _sel_lbl = "Tonight" if st.session_state.get("day_offset", 0) == 0 else "Selected night"
+    p.append('<div style="display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:8px;margin-top:8px;'
              'font-size:10px;color:#94a3b8;font-family:sans-serif;">'
-             '<span>Clear (dark blue)</span><div style="width:90px;height:6px;border-radius:3px;'
+             '<span>Clear</span><div style="width:56px;height:6px;border-radius:3px;'
              'background:linear-gradient(90deg,#0a2463,#1d4ed8,#3b82f6,#93c5fd,#dbeafe,#ffffff);"></div>'
-             '<span>Overcast (white)</span>'
+             '<span>Overcast</span>'
              '<span><span style="color:#facc15;">|</span> now</span>'
              '<span><span style="color:#ef4444;">|</span> midnight</span>'
-             '<span><span style="color:#fb923c;">&#9632;</span> selected night</span>'
-             '<span style="color:#64748b;">· drag ↔ to see days 4–7</span>'
+             f'<span><span style="color:#fb923c;">&#9632;</span> {_sel_lbl}</span>'
              '</div>')
     p.append('</div>')  # đóng khung ngoài (sau chú thích)
     _sel_idx = next((i for i, (d, day, h) in enumerate(cols)
@@ -8414,11 +8414,12 @@ html,body{margin:0;padding:0;height:100%;background:transparent;font-family:sans
 .shot>div{height:100%;}
 .shot img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;background:#1e293b;}
 .ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;}
+.ctl{display:none !important;}
 .pp{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid #475569;border-radius:8px;font-size:12px;padding:4px 10px;cursor:pointer;}
 .cnt{background:rgba(15,23,42,.78);color:#cbd5e1;border-radius:8px;font-size:11px;padding:4px 8px;}
 .bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin:5px 0 0;overflow:hidden;flex:none;}
 .bar>i{display:block;height:100%;width:0;background:#fb923c;}
-.sub{display:none;}
+.sub{display:block;order:-1;flex:none;font-size:10.5px;color:#cbd5e1;padding:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ttl{display:none;}
 .ttl span{display:none;}
 </style></head><body>
@@ -8504,7 +8505,7 @@ def _is_mobile_ua():
         return False
     return ("iphone" in _ua) or ("android" in _ua and "mobile" in _ua)
 
-_CAM_FIX_H = 232   # cùng chiều cao cho cả tab Sky và Road
+_CAM_FIX_H = 250   # cùng chiều cao cho cả tab Sky và Road
 
 def _cam_show(content, kind="sky"):
     if isinstance(content, str) and content.startswith("<!--ANIM-->"):
@@ -8573,7 +8574,7 @@ def _lc_build_sky():
                     _cam, _km, _area = _near
                     _iu, _ts = _lc_latest_image(_cam[2])
                     if _iu:
-                        _where = (f"{_area} (~{_km:.0f} km from "
+                        _where = ("📷 " + f"{_area} (~{_km:.0f} km from "
                                   f"{_disp_name(st.session_state.location_name)})") if _area else \
                                  f"{_lc_pref} · camera in the same prefecture"
                         _lc_out = _lc_card_html(_cam[1], _cam[2], _where, _iu, _ts)
