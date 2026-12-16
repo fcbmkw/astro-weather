@@ -2086,13 +2086,26 @@ def _wx_prefetch(coords, workers=8):
             if _sm:
                 _wx_sum_store()[f"{c[0]:.4f},{c[1]:.4f}"] = _sm
 
-@st.cache_data(ttl=3600, show_spinner=False)
+# Cache thủ công (thay @st.cache_data): chỉ giữ LÂU (1 giờ) kết quả ĐẦY ĐỦ model; kết quả thiếu model / offline chỉ giữ 90 giây
+# → lỗi tạm thời (429...) không bị "dính" cả giờ với một số địa điểm.
+_WX_RAW_CACHE = {}   # (lat, lon) -> (thời điểm, kết quả, đầy đủ model?)
 def _fetch_weather_raw(lat, lon):
+    now = time.time()
+    ent = _WX_RAW_CACHE.get((lat, lon))
+    if ent and ((ent[2] and now - ent[0] <= 3600) or (not ent[2] and now - ent[0] <= 90)):
+        return ent[1]
     _st = _wx_prefetch_store()
     pre = _st["data"].pop((lat, lon), None)
     if pre is not None and len(pre[0].get("time", [])) >= 190 and time.time() - _st["at"].get((lat, lon), 0) <= 3300:   # dữ liệu prefetch cũ → bỏ, tải lại
+        _WX_RAW_CACHE[(lat, lon)] = (time.time(), pre, pre[2] == "full")
         return pre
-    return _fetch_weather_raw_impl(lat, lon)
+    res = _fetch_weather_raw_impl(lat, lon)
+    good = (res[2] == "full" and bool(res[0]))
+    if not good and ent and ent[2] and now - ent[0] <= 6 * 3600:   # API đang quá tải (429/lỗi): dữ liệu đầy đủ cũ (≤6 giờ) tốt hơn dữ liệu thiếu model
+        return ent[1]
+    _WX_RAW_CACHE[(lat, lon)] = (now, res, good)
+    return res
+
 
 def _fetch_weather_raw_impl(lat, lon):
     """Raw API fetch với retry + multi-endpoint fallback.
@@ -2117,6 +2130,9 @@ def _fetch_weather_raw_impl(lat, lon):
                     return hrly, j.get("utc_offset_seconds", 32400), ep_label, None
                 # 5xx = server lỗi → thử endpoint tiếp theo ngay
                 last_error = f"HTTP {res.status_code}"
+                if res.status_code == 429:      # quá giới hạn tần suất: chờ một chút rồi thử lại (thử ngay chỉ làm tệ hơn)
+                    _time.sleep(1.5 * (attempt + 1))
+                    continue
                 if res.status_code >= 500:
                     break
             except requests.exceptions.Timeout:
@@ -7263,6 +7279,7 @@ if _verdict:
   background:{_ver_bg};border:1.5px solid {_verdict["border"]};color:{_verdict["color"]};
 }}
 body.astro-typing .astro-maplabel{{ opacity:0 !important;visibility:hidden; }}
+.js-plotly-plot, .js-plotly-plot .svg-container, .js-plotly-plot .main-svg, .js-plotly-plot .draglayer, .js-plotly-plot .nsewdrag {{ touch-action: pan-y !important; }}
 .astro-maplabel-top{{ font-size:9px;opacity:0.55;font-weight:600;letter-spacing:0.04em;line-height:1.2; }}
 .astro-maplabel-main{{ display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3; }}
 .astro-maplabel-stars{{ font-size:11px;opacity:0.85;letter-spacing:1px; }}
@@ -7424,7 +7441,20 @@ def _sky_temp_card(lat3, lon3, left_html):
             d = _TEMP_LAST.get((lat3, lon3))            # 1) lần đọc thành công gần nhất
             if d is not None:
                 _fb_note = ""
-            else:                                        # 2) số ước tính từ dữ liệu dự báo đã tải sẵn cho menu
+            else:
+              try:                                       # 2) dữ liệu dự báo theo giờ của điểm đang chọn (đã tải sẵn) + công thức Feels like (Steadman)
+                _tms = hourly_data.get("time") or []
+                _now_l = datetime.utcnow() + timedelta(seconds=_loc_utc_offset)
+                _ix = _tms.index(_now_l.strftime("%Y-%m-%dT%H:00"))
+                _t0 = float(get_val_blended(hourly_data, "temperature_2m", _ix, 1.0)[0])
+                _ws = float(get_val_blended(hourly_data, "wind_speed_10m", _ix, 2.0)[0])
+                _rh = float(get_val_blended(hourly_data, "relative_humidity_2m", _ix, 10.0)[0])
+                _e = _rh / 100.0 * 6.105 * math.exp(17.27 * _t0 / (237.7 + _t0))
+                d = {"t": _t0, "feels": _t0 + 0.33 * _e - 0.70 * _ws - 4.00, "time": _now_l.strftime("%Y-%m-%dT%H:00"),
+                     "code": None, "day": 0}
+              except Exception:
+                d = None
+              if d is None:                              # 3) số ước tính từ dữ liệu tóm tắt đã tải cho menu
                 _sm = None
                 for _k, _v in list(_wx_sum_store().items()):     # khoá lưu theo toạ độ gốc: tìm điểm gần nhất (<0.01°)
                     try:
@@ -7971,7 +8001,7 @@ div.st-key-nav1[data-testid="stVerticalBlock"],
     </div>
 </div>""", unsafe_allow_html=True)
         if st.button("🔄 再試行", key="btn_retry_weather"):
-            st.cache_data.clear()
+            st.cache_data.clear(); _WX_RAW_CACHE.clear()
             st.rerun(scope="app")
 
 # ── CLEAR SKY CHART — 3 ngày × 24 giờ (kiểu Clear Sky Chart, thay cho 7-DAY FORECAST) ──
@@ -9721,13 +9751,13 @@ _SKY_ICON_JS = """
       var str = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':00';
       try {
         var mm = window.__moonMap; if (mm) {
-          var nd = new Date(t - 12 * 3600 * 1000);
+          var nd = new Date(t);
           var key = nd.getUTCFullYear() + '-' + p(nd.getUTCMonth() + 1) + '-' + p(nd.getUTCDate());
           var e = mm[key];
           if (e && window.__moonKey !== key) {
             window.__moonKey = key;
             window.__moonRing = 'data:image/svg+xml;base64,' + e[2];
-            window.__moonPctTxt = e[0] + '%';
+            window.__moonPctTxt = Number(e[0]).toFixed(1) + '%';
           }
         }
       } catch (e2) {}
@@ -9760,6 +9790,8 @@ _SKY_ICON_JS = """
         };
         host.appendChild(b);
       }
+      var sz = gd._fullLayout && gd._fullLayout._size;      // nút nằm TRONG vùng đồ thị, góc trên-phải
+      if (sz) { b.style.right = 'auto'; b.style.top = (gd.offsetTop + sz.t + 6) + 'px'; b.style.left = (gd.offsetLeft + sz.l + sz.w - 34) + 'px'; }
       var home = gd.layout && gd.layout.meta && gd.layout.meta.home;
       var r = gd._fullLayout && gd._fullLayout.xaxis && gd._fullLayout.xaxis.range;
       var away = !!(home && r && Math.abs(ms(r[0]) - ms(home[0])) > 6 * 60 * 1000);
@@ -9769,6 +9801,7 @@ _SKY_ICON_JS = """
   function bind(gd){
     if (gd.__skyBound) return; gd.__skyBound = 1;
     gd.on('plotly_relayout', function(){ syncHome(gd); });
+    gd.on('plotly_afterplot', function(){ syncHome(gd); });
     var q = 0;
     function sched(ev){
       if (gd.__skyBusy) return;
