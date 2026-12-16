@@ -9705,7 +9705,7 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
                    tickmode="linear", tick0=0, dtick=20, ticks="", ticklabelposition="inside", automargin=False),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0,
                     font=dict(color="#cbd5e1"), bgcolor="rgba(0,0,0,0)"),
-        margin=dict(l=4, r=4, t=40, b=4), hovermode=False, dragmode="pan",
+        margin=dict(l=4, r=4, t=40, b=4), hovermode=False, dragmode=False,
         uirevision=f"sky-{lat:.3f}-{lon:.3f}",
         meta=dict(home=[view_a.isoformat(), view_b.isoformat()]))
     st.plotly_chart(fig, use_container_width=True,
@@ -9802,6 +9802,36 @@ _SKY_ICON_JS = """
     if (gd.__skyBound) return; gd.__skyBound = 1;
     gd.on('plotly_relayout', function(){ syncHome(gd); });
     gd.on('plotly_afterplot', function(){ syncHome(gd); });
+    // Kéo NGANG để dịch biểu đồ (tự xử lý, thay cho dragmode pan của Plotly vốn chặn luôn thao tác cuộn trang);
+    // kéo DỌC thì không đụng tới → trang cuộn bình thường (chuột lẫn cảm ứng).
+    (function(){
+      var sx = 0, sy = 0, r0 = null, mode = null, pend = null, raf = 0, isMouse = false;
+      function begin(x, y, mouse){
+        var r = gd._fullLayout && gd._fullLayout.xaxis && gd._fullLayout.xaxis.range; if (!r) return;
+        sx = x; sy = y; r0 = [ms(r[0]), ms(r[1])]; mode = null; isMouse = mouse;
+      }
+      function apply(){
+        raf = 0; if (!pend) return; var q = pend; pend = null;
+        try { Plotly.relayout(gd, {'xaxis.range': [new Date(q[0]).toISOString().slice(0, 19), new Date(q[1]).toISOString().slice(0, 19)]}); } catch (e) {}
+      }
+      function move(x, y, ev){
+        if (!r0) return; var dx = x - sx, dy = y - sy;
+        if (mode === null) { if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return; mode = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+        if (mode !== 'h') return;
+        if (ev && ev.cancelable) ev.preventDefault();
+        var w = (gd._fullLayout && gd._fullLayout._size && gd._fullLayout._size.w) || gd.clientWidth || 300;
+        var shift = -dx / w * (r0[1] - r0[0]);
+        pend = [r0[0] + shift, r0[1] + shift];
+        if (!raf) raf = requestAnimationFrame(apply);
+      }
+      function end(){ r0 = null; mode = null; }
+      gd.addEventListener('touchstart', function(e){ if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, false); else end(); }, {passive: true});
+      gd.addEventListener('touchmove', function(e){ if (e.touches.length === 1 && !isMouse) move(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive: false});
+      gd.addEventListener('touchend', end, {passive: true}); gd.addEventListener('touchcancel', end, {passive: true});
+      gd.addEventListener('mousedown', function(e){ if (e.button !== 0 || (e.target && e.target.closest && e.target.closest('.sky-home'))) return; begin(e.clientX, e.clientY, true); e.preventDefault(); });
+      window.addEventListener('mousemove', function(e){ if (r0 && isMouse) move(e.clientX, e.clientY, null); });
+      window.addEventListener('mouseup', function(){ if (isMouse) end(); });
+    })();
     var q = 0;
     function sched(ev){
       if (gd.__skyBusy) return;
