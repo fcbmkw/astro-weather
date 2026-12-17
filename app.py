@@ -4131,12 +4131,12 @@ st.markdown(
     div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) div:has(> textarea),
     div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) [data-baseweb="textarea"],
     div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) [data-baseweb="base-input"] {
-        height: auto !important; min-height: 38px !important; max-height: 140px !important;
+        height: auto !important; min-height: 36px !important; max-height: 140px !important;
     }
     div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div > div { align-items: flex-end !important; }
     div[data-testid="stChatInput"] textarea:not(:placeholder-shown) {
         min-height: 24px !important; max-height: 126px !important;
-        line-height: 20px !important; white-space: pre-wrap !important; overflow-y: auto !important; padding: 2px 0 !important;
+        line-height: 24px !important; white-space: pre-wrap !important; overflow-y: auto !important; padding: 0 !important; margin-top: 0 !important;
     }
     /* Ẩn khung kết quả trống khi chưa có câu trả lời */
     div[class*="st-key-astro_ai_answer_box"]:not(:has([data-testid="stMarkdownContainer"])):not(:has([data-testid="stCaptionContainer"])) {
