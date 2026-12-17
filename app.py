@@ -4154,6 +4154,58 @@ def _astro_ai_close():
 
 _AI_X_HTML = ('<span class="mkw-x" data-close="chat" title="Close" style="float:right;margin:0 0 4px 8px;'
               'pointer-events:auto;cursor:pointer;color:#94a3b8;font-size:14px;line-height:1;">✕</span>')
+# --- AI chạy NỀN: bấm ngày/bảng trong lúc AI đang nghĩ không làm script bị huỷ → AI vẫn trả lời xong ---
+import threading as _ai_threading
+import uuid as _ai_uuid
+import builtins as _ai_bi          # script chạy lại = namespace mới → để job ở nơi sống lâu hơn mỗi lần chạy
+if not hasattr(_ai_bi, "_ASTRO_AI_JOBS"):
+    _ai_bi._ASTRO_AI_JOBS = {}
+_AI_JOBS_G = _ai_bi._ASTRO_AI_JOBS
+def _ai_start_job(query):
+    from streamlit.runtime.scriptrunner import add_script_run_ctx
+    jid = _ai_uuid.uuid4().hex
+    job = {"done": False, "answer": None, "fly": None, "q": query}
+    _AI_JOBS_G[jid] = job
+    st.session_state._ai_job_id = jid
+    def _w():
+        try:
+            a, fl = ask_astro_ai(query)
+            job["answer"], job["fly"] = a, fl
+        except BaseException as _e:      # StopException/RerunException là BaseException
+            import traceback as _tb; _tb.print_exc()
+            job["answer"], job["fly"] = "⚠️ AI error: %r" % (_e,), None
+        finally:
+            job["done"] = True
+    th = _ai_threading.Thread(target=_w, daemon=True)
+    # Bản sao ctx độc lập với lần chạy script hiện tại: khi script bị chạy lại (click ngày...) ctx gốc sẽ ném
+    # StopException vào mọi lời gọi cache_data đang chờ → AI chết giữa chừng. Bản sao này không bị "dừng" theo.
+    from streamlit.runtime.scriptrunner import get_script_run_ctx
+    import copy as _ai_copy
+    _c0 = get_script_run_ctx()
+    _c2 = _ai_copy.copy(_c0) if _c0 is not None else None
+    if _c2 is not None:
+        _c2.yield_check = lambda: None
+        _c2._enqueue = lambda _m: None
+        _ss2 = object.__new__(type(_c0.session_state)); _ss2.__dict__.update(_c0.session_state.__dict__)       # cùng state/lock, nhưng không ném StopException theo lần chạy cũ
+        object.__setattr__(_ss2, "_yield_callback", lambda: None)
+        _c2.session_state = _ss2
+    add_script_run_ctx(th, _c2)
+    th.start()
+
+def _ai_wait_fragment():
+    job = _AI_JOBS_G.get(st.session_state.get("_ai_job_id"))
+    if job is None:
+        return
+    if job["done"]:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        _c = get_script_run_ctx()
+        if _c is not None and getattr(_c, "fragment_ids_this_run", None):
+            st.rerun()          # app scope: script chính sẽ nhận kết quả
+    st.markdown('<style>@keyframes ai-wait-blink{0%,100%{opacity:1}50%{opacity:.25}}'
+        '[data-stale="true"]{opacity:1 !important;transition:none !important;}</style>'
+        '<div style="color:#facc15;font-weight:600;font-size:14px;animation:ai-wait-blink 2.4s ease-in-out infinite;">⏳ AI is checking the weather & locations...</div>',
+        unsafe_allow_html=True)
+
 _ai_panel = st.container(key="astro_ai_panel")
 with _ai_panel:
     with st.container(key="astro_newchat_btn"):
@@ -4162,6 +4214,7 @@ with _ai_panel:
             st.session_state.astro_ai_answer = None
             st.session_state.astro_last_question = "Ask AI: best Milky Way spots & times..."
             st.session_state.astro_last_processed_query = None
+            st.session_state._ai_job_id = None
             st.session_state._ai_rings = []
             st.session_state._ai_panel = []
             st.rerun()
@@ -4173,7 +4226,10 @@ with _ai_panel:
     _astro_chat_box = st.container(border=True, key="astro_ai_answer_box")
     with _astro_chat_box:
         _answer_slot = st.empty()
-        if st.session_state.get("astro_ai_answer"):
+        if st.session_state.get("_ai_job_id") in _AI_JOBS_G:
+            with _answer_slot.container():
+                st.fragment(run_every=1.5)(_ai_wait_fragment)()
+        elif st.session_state.get("astro_ai_answer"):
             _answer_slot.markdown(_AI_X_HTML + st.session_state.astro_ai_answer, unsafe_allow_html=True)
 
 
@@ -6644,6 +6700,35 @@ if st.session_state._need_fly:
 _render_map(m, _stfolium_kwargs)
 # (Chuyển xuống SAU map: AI chạy lâu, nếu đặt trước map thì map chưa kịp vẽ nên biến mất suốt lúc chờ.)
 # --- LOGIC XỬ LÝ ---
+_ai_j = _AI_JOBS_G.get(st.session_state.get("_ai_job_id"))
+if _ai_j is not None and _ai_j["done"]:
+    _AI_JOBS_G.pop(st.session_state._ai_job_id, None)
+    st.session_state._ai_job_id = None
+    answer, fly_to = _ai_j["answer"], _ai_j["fly"]
+    st.session_state.astro_ai_answer = answer
+
+    if fly_to:
+        # Giống hệt pattern "Priority 1 (click sao)" / nút Scan: set đầy đủ
+        # lat/lon/location_name/day_offset/sel_date + cờ _need_fly để bản đồ
+        # THỰC SỰ bay tới đúng địa điểm và lịch (calendar) nhảy đúng đêm mà AI
+        # vừa đề xuất là ưu tiên số 1. Trước đây chỉ set lat/lon/map_center/zoom
+        # nên day_offset (lịch) không đổi, và thiếu _need_fly nên bản đồ có khi
+        # không bay tới nơi mới.
+        _ai_day_off = fly_to.get("day_off", 0)
+        st.session_state.lat             = fly_to["lat"]
+        st.session_state.lon             = fly_to["lon"]
+        st.session_state.map_center      = [fly_to["lat"], fly_to["lon"]]
+        st.session_state.zoom            = 9
+        st.session_state._need_fly_zoom  = 9
+        if fly_to.get("name"):
+            st.session_state.location_name = fly_to["name"]
+        st.session_state.is_custom_point = False
+        st.session_state.day_offset      = _ai_day_off
+        st.session_state.sel_date        = date_options[_ai_day_off]
+        st.session_state._need_fly       = True
+        st.session_state._last_tip       = None
+        st.session_state._skip_prefetch  = True
+    st.rerun()
 if _ai_question and _ai_question.strip():
     user_query = _ai_question.strip()
 
@@ -6664,38 +6749,7 @@ if _ai_question and _ai_question.strip():
         except Exception:
             pass
 
-        with _answer_slot:
-            st.markdown('<style>@keyframes ai-wait-blink{0%,100%{opacity:1}50%{opacity:.25}}'
-                # Chỉ trong lúc chờ AI: giữ nguyên độ sáng các mục bên dưới (Streamlit mặc định làm mờ phần chưa chạy lại).
-                # Thẻ style này mất đi cùng dòng chờ khi trang chạy lại.
-                '[data-stale="true"]{opacity:1 !important;transition:none !important;}</style>'
-                '<div style="color:#facc15;font-weight:600;font-size:14px;animation:ai-wait-blink 2.4s ease-in-out infinite;">⏳ AI is checking the weather & locations...</div>',
-                unsafe_allow_html=True)
-
-        answer, fly_to = ask_astro_ai(user_query)
-        st.session_state.astro_ai_answer = answer
-
-        if fly_to:
-            # Giống hệt pattern "Priority 1 (click sao)" / nút Scan: set đầy đủ
-            # lat/lon/location_name/day_offset/sel_date + cờ _need_fly để bản đồ
-            # THỰC SỰ bay tới đúng địa điểm và lịch (calendar) nhảy đúng đêm mà AI
-            # vừa đề xuất là ưu tiên số 1. Trước đây chỉ set lat/lon/map_center/zoom
-            # nên day_offset (lịch) không đổi, và thiếu _need_fly nên bản đồ có khi
-            # không bay tới nơi mới.
-            _ai_day_off = fly_to.get("day_off", 0)
-            st.session_state.lat             = fly_to["lat"]
-            st.session_state.lon             = fly_to["lon"]
-            st.session_state.map_center      = [fly_to["lat"], fly_to["lon"]]
-            st.session_state.zoom            = 9
-            st.session_state._need_fly_zoom  = 9
-            if fly_to.get("name"):
-                st.session_state.location_name = fly_to["name"]
-            st.session_state.is_custom_point = False
-            st.session_state.day_offset      = _ai_day_off
-            st.session_state.sel_date        = date_options[_ai_day_off]
-            st.session_state._need_fly       = True
-            st.session_state._last_tip       = None
-            st.session_state._skip_prefetch  = True
+        _ai_start_job(user_query)
         st.rerun()
 # ------------------------------------------------------------------------------ (hết KHỐI C v7)
 
