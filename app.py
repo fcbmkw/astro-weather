@@ -4133,7 +4133,7 @@ st.markdown(
     div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) [data-baseweb="base-input"] {
         height: auto !important; min-height: 36px !important; max-height: 140px !important;
     }
-    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div > div { align-items: flex-end !important; }
+    div[data-testid="stChatInput"]:has(textarea:not(:placeholder-shown)) > div > div { align-items: center !important; }
     div[data-testid="stChatInput"] textarea:not(:placeholder-shown) {
         min-height: 24px !important; max-height: 126px !important;
         line-height: 24px !important; white-space: pre-wrap !important; overflow-y: auto !important; padding: 0 !important; margin-top: 0 !important;
